@@ -39,6 +39,14 @@ sterownika ORCA przywracana jest maska CPU przydzielona przez cgroup v2 zadania,
 aby procesy MPI mogły korzystać z całej rezerwacji także wtedy, gdy powłoka batch
 jest przypisana tylko do jednego rdzenia.
 
+ORCA sama wywołuje `mpirun` dla każdego modułu. Open MPI domyślnie przypina ranki
+każdego wywołania do rdzeni 0, 1, …, więc wywołania równoległe (obrazy NEB liczone
+jednocześnie, po jednym `mpirun -np 2` na obraz) trafiają na te same rdzenie,
+a reszta rezerwacji stoi bezczynnie. Dlatego qjob ustawia
+`OMPI_MCA_hwloc_base_binding_policy=none` (`ORCA_MPI_BIND=none`). Inną politykę
+(`core`, `socket`) można ustawić w `orca.conf`; pusta wartość zostawia domyślne
+zachowanie Open MPI.
+
 **Uwaga przy przejściu ze starego skryptu:** `-c` oznacza liczbę procesów,
 `-n` liczbę maszyn, a `-m` łączną pamięć w GB. Stary skrypt używał `-n`
 do liczby procesów i `-m` do `%maxcore` w MB. Nie należy przenosić dawnych

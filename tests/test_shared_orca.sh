@@ -35,6 +35,7 @@ cat > "$test_dir/fake-bin/orca" <<'MOCK'
 printf '%s\n' "$TMPDIR" >> "$QJOB_TEST_DIR/scratch-paths.txt"
 stat -c %a "$TMPDIR" > run-details.txt 2>/dev/null || stat -f %Lp "$TMPDIR" > run-details.txt
 cp -- "$1" pal-copy.txt
+printf '%s\n' "${OMPI_MCA_hwloc_base_binding_policy-unset}" > mpi-bind.txt
 printf gbw > "${1%.*}.gbw"
 if grep -q fail-test "$1"; then echo 'Simulated ORCA failure' >&2; exit 7; fi
 if grep -q false-success-test "$1"; then echo 'ORCA finished by error termination in Startup'; exit 0; fi
@@ -62,6 +63,8 @@ grep -qi '^%pal nprocs 2' pal-copy.txt
 ! grep -q PAL8 pal-copy.txt
 [[ $(grep -ic '^%pal' pal-copy.txt) == 1 ]]
 [[ -s water.gbw ]]
+# ORCA's internal mpirun calls must not pin ranks (parallel NEB images share cores).
+[[ $(cat mpi-bind.txt) == none ]]
 [[ ! -d $(tail -1 "$test_dir/scratch-paths.txt") ]]
 grep -q 'load ORCA/6.1.1-gompi-2023b-avx2' "$test_dir/modules.txt"
 printf '! fail-test\n' > failure.inp
@@ -95,4 +98,4 @@ for attempt in {1..100}; do [ ! -f "$job_log.exit-code" ] || break; sleep 0.1; d
 [[ $(cat "$job_log.exit-code") == 0 ]]
 grep -qi '^%pal nprocs 4' pal-copy.txt
 [[ $(cksum water.inp) == "$original" ]]
-echo 'PASS: site defaults, Slurm script, resource validation, PAL sync, unchanged input, private scratch, copy-back and failure retention'
+echo 'PASS: site defaults, Slurm script, resource validation, PAL sync, MPI binding, unchanged input, private scratch, copy-back and failure retention'

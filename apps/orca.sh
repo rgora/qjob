@@ -11,11 +11,13 @@ ORCA_BINARY=""                    # explicit native binary; bypasses module load
 ORCA_MODULE_TEMPLATE=""           # optional full name, e.g. ORCA/%v-gompi-2023b-avx2
 ORCA_PURGE_MODULES=false
 ORCA_BIND_ALLOCATION=false         # restore the cgroup v2 allocation mask before mpirun
+ORCA_MPI_BIND=none                # Open MPI binding for ORCA's own mpirun calls
+                                  # (none|core|socket|...; empty = Open MPI default)
 ORCA_COPY_EXT="gbw xyz hess oin mp2nat loc"   # copied from the input dir to TMPDIR
 orca_pal=sync
 
 APP_LONG="pal:"
-APP_VARS="ORCA_MODULE ORCA_BINARY ORCA_MODULE_TEMPLATE ORCA_PURGE_MODULES ORCA_BIND_ALLOCATION ORCA_COPY_EXT orca_pal"
+APP_VARS="ORCA_MODULE ORCA_BINARY ORCA_MODULE_TEMPLATE ORCA_PURGE_MODULES ORCA_BIND_ALLOCATION ORCA_MPI_BIND ORCA_COPY_EXT orca_pal"
 APP_FUNCS="orca_set_pal"
 
 app_usage() {
@@ -24,6 +26,7 @@ ORCA
       --pal sync|keep      sync: in the job copy of the input set %pal nprocs to
                            nodes*cores (added if missing, PALn keywords removed) [$orca_pal]
   Files *.{${ORCA_COPY_EXT// /,}} from the input directory are copied to TMPDIR.
+  ORCA_MPI_BIND sets the Open MPI binding of ORCA's internal mpirun calls [${ORCA_MPI_BIND:-MPI default}].
   Output: <input>-<jobid>.log in the input directory (stderr: <input>-<jobid>.err).
 EOF
 }
@@ -106,6 +109,13 @@ app_run() {
         [[ $cpus =~ ^[0-9,-]+$ ]] || return 1
         launcher=(taskset -c "$cpus")
         qjob_msg "   ORCA allocation CPUs: $cpus"
+    fi
+    # ORCA calls mpirun itself, once per module run. Open MPI binds the ranks of
+    # every call to cores 0,1,..., so concurrent calls (parallel NEB images, one
+    # "mpirun -np 2" per image) all land on the same few cores.
+    if [ -n "$ORCA_MPI_BIND" ]; then
+        export OMPI_MCA_hwloc_base_binding_policy=$ORCA_MPI_BIND
+        qjob_msg "   Open MPI binding: $ORCA_MPI_BIND"
     fi
 
     cp -- "$cur/$input" "$TMPDIR/" || return 1
