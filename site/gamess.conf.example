@@ -1,0 +1,8 @@
+# Copy to /etc/qjob/gamess.conf; install GAMESS and the EDS runtime tools separately.
+GAMESS_ROOT=/opt/gamess/Jul152024R2P1
+# Version eds selects gamess.eds.x; GamessEds is an alias for Gamess.
+version=eds
+cores=4
+memory=8
+time_limit=24
+clean_tmp=success
