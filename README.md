@@ -133,7 +133,7 @@ The program-specific guides linked below are currently in Polish.
 |---|---|
 | `Orca` | [ORCA on clusters and macOS](README-ORCA.md) |
 | `Gaussian` (G16; also G09/G03 locally) | [Gaussian](README-GAUSSIAN.md) |
-| `Gamess`, `GamessEds` | [GAMESS US / EDS](README-GAMESS.md) |
+| `Gamess` | [GAMESS US / EDS](README-GAMESS.md) |
 | `Gromacs` | [GROMACS](README-GROMACS.md) |
 | `Turbomole` | [TURBOMOLE](README-TURBOMOLE.md) |
 | `Bagel` | [BAGEL](README-BAGEL.md) |

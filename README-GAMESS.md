@@ -1,6 +1,6 @@
 # GAMESS US / EDS przez qjob
 
-Polecenia `Gamess` i `GamessEds` uruchamiają ten sam adapter GAMESS US / EDS.
+Polecenie `Gamess` uruchamia adapter GAMESS US / EDS.
 Domyślna kompilacja to `gamess.eds.x` (EDS 2.9.0 / GAMESS 15 JUL 2024 R2P1).
 qjob nie dostarcza programu GAMESS ani jego licencji. Instalacja musi zawierać
 `gamess.eds.x`, `ddikick.x`, `gms-files.bash`, katalog `auxdata/` oraz narzędzia
@@ -59,7 +59,7 @@ starych skryptów PBS.
 Instalacja poleceń na lokalnym klastrze (po zainstalowaniu GAMESS i qjob):
 
 ```bash
-sudo bash /opt/qjob/site/install-commands.sh --bin-dir /usr/local/bin Gamess GamessEds
+sudo bash /opt/qjob/site/install-commands.sh --bin-dir /usr/local/bin Gamess
 # Przykład ustawień: site/gamess.conf.example -> /etc/qjob/gamess.conf
 ```
 
@@ -73,7 +73,7 @@ WCSS: profil ładuje GCC 13.3.0, OpenBLAS ILP64 seq-iface64 i Python 3.12.3;
 domyślna partycja to `bem2-cpu-short`. Grant należy ustawić samodzielnie:
 
 ```bash
-bash site/install-commands.sh --bin-dir "$HOME/.local/bin" --profile wcss Gamess GamessEds
+bash site/install-commands.sh --bin-dir "$HOME/.local/bin" --profile wcss Gamess
 mkdir -p "$HOME/.config/qjob"
 # W ~/.config/qjob/qjob.conf:
 # account='TWÓJ_GRANT'

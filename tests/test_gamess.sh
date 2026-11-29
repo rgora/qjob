@@ -66,10 +66,6 @@ grep -q '^#SBATCH --cpus-per-task=2$' job.sh
 grep -q '^#SBATCH --ntasks-per-node=1$' job.sh
 "$root/bin/Gamess" --local -c 2 -m 2 water.inp >run.out 2>run.err
 [[ $(cksum water.inp) == "$original" ]]
-"$root/bin/GamessEds" --debug -c 2 -m 2 water.inp > alias-job.sh
-# Both public commands select the same adapter and executable.
-grep -q 'GAMESS_ROOT=' alias-job.sh
-grep -q '^#SBATCH --cpus-per-task=2$' alias-job.sh
 [[ ! -d $(dirname "$(cat "$QJOB_TEST_DIR/scratch-path")") ]]
 result=$(find . -maxdepth 1 -type d -name 'water-qjob-*' | head -1)
 [[ $(cat "$result/water.dat") == punch && -s $result/water.log && -s $result/run.json && -s $result/results.json ]]
