@@ -125,6 +125,7 @@ alokacji obliczeniowej. `--debug` generuje skrypt bez uruchamiania aplikacji.
 | `Orca` | [ORCA, klaster i macOS](README-ORCA.md) |
 | `Gaussian` (G16, lokalnie także G09/G03) | [Gaussian](README-GAUSSIAN.md) |
 | `Gamess` | [GAMESS US / EDS](README-GAMESS.md) |
+| `Sapt` | [Delaware SAPT2020](README-SAPT.md) |
 | `Gromacs` | [GROMACS](README-GROMACS.md) |
 | `Turbomole` | [TURBOMOLE](README-TURBOMOLE.md) |
 | `Bagel` | [BAGEL](README-BAGEL.md) |

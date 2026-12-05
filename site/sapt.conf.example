@@ -1,0 +1,5 @@
+# Delaware SAPT2020.3 with the native ATMOL1024 front end.
+SAPT_ROOT=/opt/sapt/SAPT2020.3
+SAPT_MODULES=''
+cores=1 memory=8 time_limit=24
+# Set -m to cover the native MEMSAPT/MEMTRAN/MEMCC and SCF requirements.
