@@ -1,5 +1,5 @@
 # Delaware SAPT2020: native or ORCA/fastdf, one node, isolated scratch.
-APP_SYNOPSIS='nameP.data [...] or --backend orca name.sapt [...]'
+APP_SYNOPSIS='name.sapt [...] or --backend native nameP.data [...]'
 APP_TASKS=threads
 cores=1 memory=8 time_limit=24
 copy_back='%b-qjob-*'
@@ -7,7 +7,7 @@ SAPT_ROOT=${SAPT_ROOT:-/opt/sapt/SAPT2020.3}
 SAPT_MODULES=${SAPT_MODULES:-}
 SAPT_ORCA_ROOT=${SAPT_ORCA_ROOT:-/opt/sapt/SAPT2020.3-ORCA6}
 SAPT_ORCA_MODULES=${SAPT_ORCA_MODULES:-}
-SAPT_BACKEND=native
+SAPT_BACKEND=orca
 SAPT_MODE=scfcp
 SAPT_MODE_EXPLICIT=0
 APP_LONG='backend:,sapt-root:,sapt-mode:'
@@ -22,7 +22,7 @@ app_option() {
 }
 app_usage() {
     echo '  Delaware SAPT2020. -c sets OpenMP threads; BLAS uses one thread.' >&2
-    echo '  --backend NAME      native (default) or orca (SAPT-fastdf with ORCA).' >&2
+    echo '  --backend NAME      orca (default, SAPT-fastdf) or native.' >&2
     echo '  --sapt-root DIR     override the selected backend installation.' >&2
     echo '  --sapt-mode MODE    scfcp (default), nocp, or noscfcp.' >&2
     echo '  Submit nameP.data; matching .intinp/.scfinp/.inp/.dal/.mol files are staged.' >&2

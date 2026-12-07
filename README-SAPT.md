@@ -1,19 +1,24 @@
 # Delaware SAPT2020
 
-`Sapt` submits Delaware SAPT on one node. Choose the native pipeline (the
-default) or the separately installed SAPT-fastdf interface to ORCA 6. The SAPT package
-is installed separately under its own licence; qjob does not distribute it.
-The default installation is `/opt/sapt/SAPT2020.3`; WCSS uses the configured
-installation under `$HOME/PD/opt/SAPT/SAPT2020.3`.
+`Sapt` submits Delaware SAPT on one node through the SAPT-fastdf interface
+to ORCA 6 by default. Select the original pipeline with `--backend native`.
+The SAPT package is installed separately under its own licence; qjob does not
+distribute it. The default ORCA backend installation is
+`/opt/sapt/SAPT2020.3-ORCA6`; WCSS uses the configured installation under
+`$HOME/PD/opt/SAPT/SAPT2020.3-ORCA6`.
 
 ```sh
-Sapt -c 1 -m 8 -t 2 HF2P.data
+Sapt -c 2 -m 8 -t 2 water.sapt
 Sapt --backend orca -c 2 -m 8 -t 2 water.sapt
-Sapt --sapt-root /path/to/SAPT2020.3 -c 2 -m 16 exampleP.data
+Sapt --backend native -c 1 -m 8 -t 2 HF2P.data
+Sapt --sapt-root /path/to/SAPT2020.3-ORCA6 -c 2 -m 16 example.sapt
 ```
 
-Submit the perturbation input `nameP.data` from the directory containing its
-matching SCF/integral inputs. Files starting with `name` and ending in
+Existing scripts that submit `nameP.data` must now include `--backend native`.
+Input filenames do not select a backend automatically.
+
+For `--backend native`, submit the perturbation input `nameP.data` from the
+directory containing its matching SCF/integral inputs. Files starting with `name` and ending in
 `.intinp`, `.scfinp`, `.inp`, `.dal` or `.mol` are staged automatically.
 Use `-C` for extra basis/data files. `--sapt-mode` accepts `scfcp` (default),
 `nocp` or `noscfcp`. The input must describe a supported native front end.

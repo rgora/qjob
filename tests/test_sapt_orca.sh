@@ -37,16 +37,17 @@ printf basis > aux.gbs
 "$root/bin/Sapt" --debug --backend orca -c 2 good.sapt > job.sh
 bash -n job.sh
 grep -q '^#SBATCH --cpus-per-task=2$' job.sh
-"$root/bin/Sapt" --local --backend orca -c 2 -C aux.gbs good.sapt > out.log 2>err.log
+"$root/bin/Sapt" --local -c 2 -C aux.gbs good.sapt > out.log 2>err.log
 result=$(find . -maxdepth 1 -type d -name 'good-qjob-*' | head -1)
 [[ -f $result/good.sapt && -f $result/intermediates.data && -f $result/stdout.log ]]
 grep -q 'load ORCA/test' "$test_dir/module.loaded"
 [[ ! -d $(cat "$test_dir/result-path") ]]
+grep -q "SAPT backend: orca" err.log
 for name in failed incomplete subprocess; do
  if "$root/bin/Sapt" --local --backend orca -c 2 -C aux.gbs "$name.sapt" > out.log 2>err.log; then exit 1; fi
  [[ -d $(cat "$test_dir/result-path") ]]
 done
-for args in '--backend bad good.sapt' '--backend orca --sapt-mode scfcp good.sapt' '--backend orca goodP.data' '--backend native good.sapt'; do
+for args in 'goodP.data' '--backend bad good.sapt' '--backend orca --sapt-mode scfcp good.sapt' '--backend orca goodP.data' '--backend native good.sapt'; do
  if "$root/bin/Sapt" --debug $args > /dev/null 2>&1; then exit 1; fi
 done
 printf 'options {\n nprocs 4\n}\n' > many.sapt
@@ -55,4 +56,4 @@ printf 'options {\n nprocs 2\n orca_nprocs 4\n}\n' > many.sapt
 if "$root/bin/Sapt" --debug --backend orca -c 2 many.sapt >/dev/null 2>&1; then exit 1; fi
 "$root/bin/Sapt" --debug --backend orca --sapt-root "$test_dir/fastdf" -c 2 good.sapt > override.sh
 grep -q "$test_dir/fastdf" override.sh
-echo 'PASS: ORCA backend selection, input, modules, resource validation, failure and copy-back'
+echo 'PASS: default/explicit ORCA backend, input, modules, resource validation, failure and copy-back'

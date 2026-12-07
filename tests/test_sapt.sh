@@ -34,21 +34,21 @@ for name in good failure incomplete subprocess; do
     printf input > "${name}P.data"; printf integral > "${name}A.intinp"; printf scf > "${name}A.scfinp"
 done
 printf basis > extra.basis
-"$root/bin/Sapt" --debug -c 2 goodP.data > job.sh
+"$root/bin/Sapt" --backend native --debug -c 2 goodP.data > job.sh
 bash -n job.sh
 grep -q '^#SBATCH --cpus-per-task=2$' job.sh
-"$root/bin/Sapt" --local -c 2 -C extra.basis goodP.data > out.log 2> err.log
+"$root/bin/Sapt" --backend native --local -c 2 -C extra.basis goodP.data > out.log 2> err.log
 result=$(find . -maxdepth 1 -type d -name 'good-qjob-*' | head -1)
 [[ -f $result/amplitudes.data && -f $result/.native-state && -f $result/goodP.data ]]
 grep -q 'Summary Table' "$result/stdout.log"
 [[ ! -d $(cat "$test_dir/result-path") ]]
 for name in failure incomplete subprocess; do
-    if "$root/bin/Sapt" --local -c 2 -C extra.basis "${name}P.data" > out.log 2> err.log; then exit 1; fi
+    if "$root/bin/Sapt" --backend native --local -c 2 -C extra.basis "${name}P.data" > out.log 2> err.log; then exit 1; fi
     [[ -d $(cat "$test_dir/result-path") ]]
     result=$(find . -maxdepth 1 -type d -name "$name-qjob-*" | head -1)
     [[ -f $result/stdout.log && -f $result/stderr.log ]]
 done
-if "$root/bin/Sapt" --debug -n 2 goodP.data >/dev/null 2>&1; then exit 1; fi
-if "$root/bin/Sapt" --debug --sapt-mode invalid goodP.data >/dev/null 2>&1; then exit 1; fi
-if "$root/bin/Sapt" --debug extra.basis >/dev/null 2>&1; then exit 1; fi
+if "$root/bin/Sapt" --backend native --debug -n 2 goodP.data >/dev/null 2>&1; then exit 1; fi
+if "$root/bin/Sapt" --backend native --debug --sapt-mode invalid goodP.data >/dev/null 2>&1; then exit 1; fi
+if "$root/bin/Sapt" --backend native --debug extra.basis >/dev/null 2>&1; then exit 1; fi
 echo 'PASS: SAPT staging, threads, copy-back, failed subprocesses and retained scratch'
