@@ -4,15 +4,27 @@
 to ORCA 6 by default. Select the original pipeline with `--backend native`.
 The SAPT package is installed separately under its own licence; qjob does not
 distribute it. The default ORCA backend installation is
-`/opt/sapt/SAPT2020.3-ORCA6`; WCSS uses the configured installation under
-`$HOME/PD/opt/SAPT/SAPT2020.3-ORCA6`.
+`/opt/sapt/SAPT2020.3-ORCA6-mq256`; WCSS uses the configured installation under
+`$HOME/PD/opt/SAPT/SAPT2020.3-ORCA6-mq256`.
 
 ```sh
 Sapt -c 2 -m 8 -t 2 water.sapt
 Sapt --backend orca -c 2 -m 8 -t 2 water.sapt
 Sapt --backend native -c 1 -m 8 -t 2 HF2P.data
-Sapt --sapt-root /path/to/SAPT2020.3-ORCA6 -c 2 -m 16 example.sapt
+Sapt --sapt-root /path/to/SAPT2020.3-ORCA6-mq256 -c 2 -m 16 example.sapt
 ```
+
+The `-mq256` installation raises the compiled quadrature limit to
+`MAXQUAD=256`. It also replaces the fixed 50-point frequency buffers in
+`df/auxdisp.F` and `cks/cksdispind.F` with buffers sized by `MAXQUAD`; changing
+the common-block parameter alone is insufficient. All affected libraries and
+programs must be rebuilt together in a separate directory. The old installation
+can still be selected with `--sapt-root /path/to/SAPT2020.3-ORCA6`.
+
+Select the actual frequency grid with `cks_quadrature_points` in the `.sapt`
+input, for example `cks_quadrature_points 256`. Raising the compiled limit does
+not change the input/default quadrature count. Converge the requested grid for
+the target calculation; a larger limit does not establish accuracy by itself.
 
 Existing scripts that submit `nameP.data` must now include `--backend native`.
 Input filenames do not select a backend automatically.
@@ -36,7 +48,7 @@ as a single available MPI slot. It does not increase the reserved CPU count.
 `--sapt-mode` applies only to the native backend.
 
 The ORCA backend uses `SAPT_ORCA_ROOT` (default
-`/opt/sapt/SAPT2020.3-ORCA6`) and optional `SAPT_ORCA_MODULES`, independently
+`/opt/sapt/SAPT2020.3-ORCA6-mq256`) and optional `SAPT_ORCA_MODULES`, independently
 of the native installation and modules. `--sapt-root` overrides the selected
 backend root for one invocation. ORCA and Delaware SAPT require separate
 licensed installations; qjob includes neither program. Our ORCA 6 integration
