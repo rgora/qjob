@@ -1,28 +1,12 @@
-# qjob — Slurm i lokalne obliczenia chemiczne
+# qjob — obliczenia chemiczne w Slurmie i lokalnie
 
 [English](README.md) | [Polski](README.pl.md)
 
-Jeden pakiet wrapperów dla WCSS, bohr/bose/ligol i obliczeń lokalnych.
-Kod aplikacji jest wspólny; kolejkę, zasoby, scratch, moduły i ścieżki programów
-wybiera konfiguracja. qjob nie instaluje programów chemicznych ani ich licencji.
+qjob udostępnia wspólny interfejs do uruchamiania programów chemii obliczeniowej.
+Konfiguracja wybiera kolejkę, zasoby, scratch, moduły i ścieżki programów.
+Programy i ich licencje trzeba zainstalować osobno.
 
-## Instalacja i wybór środowiska
-
-| Środowisko | Wybór konfiguracji | Wykonanie |
-|---|---|---|
-| bohr, bose, ligol | automatycznie `/etc/qjob/*.conf` | Slurm |
-| WCSS | `QJOB_PROFILE=wcss` | Slurm |
-| macOS | automatycznie `local`, jeśli brak konfiguracji site | lokalnie |
-| Linux bez kolejki | `QJOB_PROFILE=local` | lokalnie |
-
-`QJOB_PROFILE` **wybiera ustawienia**, ale sam nie instaluje qjob, modułów ani
-aplikacji. Na klastrze nie trzeba go ustawiać, gdy administrator przygotował
-`/etc/qjob/`. `local` oznacza wykonanie bez Slurma, także na laptopie z Linuxem;
-nie oznacza lokalnego klastra bohr/bose/ligol.
-
-### WCSS — instalacja prywatna
-
-Po scaleniu tej konsolidacji do `main` wystarczy jeden checkout:
+## Instalacja
 
 ```bash
 git clone https://github.com/rgora/qjob.git "$HOME/.local/share/qjob"
@@ -30,160 +14,109 @@ bash "$HOME/.local/share/qjob/site/install-commands.sh" --profile wcss
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Do czasu scalenia należy wybrać gałąź proponowaną w PR. `export PATH` dodaj do
-konfiguracji powłoki, jeśli ten katalog nie jest już w PATH. Instalator tworzy
-krótkie wrappery wskazujące jeden checkout i domyślnie ustawia `QJOB_PROFILE=wcss`.
-Zamiast niego można dodać `qjob/bin` do PATH i samodzielnie ustawić
-`export QJOB_PROFILE=wcss`. Nie są potrzebne osobne kopie qjob dla każdego programu.
-
-Konto rozliczeniowe ustaw we własnej konfiguracji, np.:
+Polecenia dla WCSS korzystają z jednej kopii repozytorium. Ustawienie PATH dodaj
+do konfiguracji powłoki. Własny grant wpisz w `~/.config/qjob/qjob.conf`:
 
 ```bash
 mkdir -p "$HOME/.config/qjob"
-# W ~/.config/qjob/qjob.conf, z rzeczywistą nazwą swojego projektu:
-# account='TWOJ_PROJEKT_WCSS'
+printf "account='TWOJ_PROJEKT'\n" > "$HOME/.config/qjob/qjob.conf"
 ```
 
-Można również podawać `-A NAZWA_PROJEKTU` przy zgłaszaniu. Wersje modułów są
-w `profiles/wcss/<app>.conf`; swoje zmiany zapisuj w `~/.config/qjob/<app>.conf`.
-Nowe wrappery chemiczne używają profilu z `lem-cpu-short` i lokalnym scratchem;
-ORCA zachowuje starsze domyślne zasoby WCSS. Sprawdź `Polecenie --help` przed
-pierwszym zgłoszeniem i dostosuj zasoby opcjami `-c`, `-m`, `-t`, `-p`.
+Jeżeli plik już istnieje, edytuj go zamiast nadpisywać. Grant można też podać
+opcją `-A TWOJ_PROJEKT`. [Przewodnik po WCSS](README-WCSS.pl.md) opisuje Lem/Bem2,
+węzły, kolejki oraz dobór pamięci i scratcha.
 
-### bohr, bose i ligol — instalacja współdzielona
+| Środowisko | Konfiguracja | Wykonanie |
+|---|---|---|
+| WCSS | Opcja instalatora `--profile wcss` | Slurm |
+| Klaster zarządzany przez administratora | `/etc/qjob/*.conf` | Slurm |
+| Stacja robocza macOS / Linux | Opcja instalatora `--profile local` | Lokalnie |
 
-Administrator utrzymuje kod w `/opt/qjob`, a konfigurację poza checkoutem:
+Profil wybiera ustawienia, ale nie instaluje aplikacji. Na klastrze administrator
+może umieścić kod w `/opt/qjob`, przygotować `/etc/qjob/` według
+`site/*.conf.example` i udostępnić polecenia przez
+`sudo bash /opt/qjob/site/install-commands.sh --bin-dir /usr/local/bin`.
+`site/install-orca.sh` przygotowuje konfigurację obsługiwanych hostów Solvaya.
+Użytkownicy zgłaszają obliczenia bez sudo.
 
-```bash
-sudo git clone https://github.com/rgora/qjob.git /opt/qjob
-sudo bash /opt/qjob/site/install-orca.sh
-sudo bash /opt/qjob/site/install-commands.sh --bin-dir /usr/local/bin
-```
-
-`install-orca.sh` tworzy początkowy `/etc/qjob/qjob.conf` dla rozpoznanego hosta,
-konfigurację ORCA i `/scratch/qjob`. Istniejące pliki konfiguracyjne zachowuje.
-`install-commands.sh` udostępnia polecenia; nie zmienia konfiguracji site i nie
-instaluje aplikacji. Opcjonalne nazwy na końcu ograniczają wybór, np. `Gaussian Xtb`.
-Przykłady ustawień pozostałych aplikacji są w `site/*.conf.example`; odpowiednie
-pliki umieszcza się w `/etc/qjob/<app>.conf`. Dotychczasowe instalatory dodatków
-`site/install-*.sh` pozostają dostępne.
-
-Nie ustawiaj tu `QJOB_PROFILE=local`: zadania mają trafić do Slurma.
-Użytkownicy uruchamiają programy bez sudo. Nazwy partycji to `normal` na bohr,
-`bose` na bose i `ligol` na ligol. Moduł Gaussiana na ligol wymaga np.:
+## Zgłoszenie obliczenia
 
 ```bash
-# /etc/qjob/gaussian.conf
-GAUSSIAN_MODULE=Gaussian
-GAUSSIAN_MODULE_VERSION=16.C.01-NVHPC-21.3
-```
-
-Na bose/bohr Gaussian domyślnie korzysta z `/opt/gaussian`.
-Kolejka wirtualna `-p global` wymaga osobnej konfiguracji i usługi użytkownika;
-nie uruchamia jej wybór profilu. Szczegóły: [README-GLOBAL.md](README-GLOBAL.md).
-
-### Wykonanie lokalne
-
-```bash
-bash site/install-commands.sh --profile local
-# lub tylko dla jednego wywołania:
-QJOB_PROFILE=local Orca -c 4 -m 8 --background water.inp
-```
-
-Trzeba wskazać natywną instalację programu we własnym pliku konfiguracyjnym.
-Przenośność na systemowy Bash 3.2 macOS jest sprawdzana dla ORCA i instalatora
-poleceń; pozostałe programy mogą wymagać Linuksa. Instrukcja ORCA/MPI dla macOS
-jest w [README-ORCA.md](README-ORCA.md).
-
-## Użycie
-
-```bash
-Orca -c 8 -m 16 -t 24 calculation.inp
-Gaussian -c 8 -m 16 -t 24 molecule.com
+Orca -p lem-cpu-short -c 8 -m 32 -s local:40g -t 24 water.inp
+Gaussian -c 8 -m 32 -t 24 molecule.com
 Crest -c 4 -m 8 geometry.xyz --gfn2 --quick
-OpenMolcas -c 4 -m 8 calculation.inp
-QuantumEspresso -c 4 -m 8 -C 'H.UPF' calculation.in
-Orca --debug calculation.inp           # pokaż skrypt, bez zgłoszenia
+OpenMolcas -c 4 -m 16 calculation.inp
+Orca --debug water.inp                 # Wygeneruj skrypt bez zgłaszania
 ```
 
-`-c` ustala rdzenie na węzeł (procesy MPI albo wątki, zależnie od programu),
-`-n` liczbę węzłów, `-m` łączną pamięć na węzeł w GB, a `-t` czas w godzinach
-lub formacie Slurma. Są to opcje qjob; starsze skrypty PBS mogą mieć inne znaczenie
-tych samych liter. Pamięć natywnego programu jest synchronizowana tylko tam,
-gdzie opisuje to wrapper; np. Gaussian dostaje 80% rezerwacji, a ORCA zachowuje
-`%maxcore` z wejścia i sprawdza jego stosunek do rezerwacji.
+| Opcja | Znaczenie |
+|---|---|
+| `-c N` | Rdzenie na węzeł; procesy MPI lub wątki zależnie od adaptera |
+| `-n N` | Liczba węzłów; wiele adapterów obsługuje tylko jeden |
+| `-m N` | Łączna pamięć na węzeł w GiB; Slurm otrzymuje `--mem=NG` |
+| `-t H` | Godziny lub czas w formacie Slurma, np. `2-00:00:00` |
+| `-p NAZWA` | Partycja Slurma |
+| `-s local:40g` | Lokalny scratch dyskowy WCSS; inne typy: `shm`, `lustre` |
+| `-C 'pliki katalogi'` | Pliki pomocnicze kopiowane do scratcha |
+| `-B 'wzorce'` | Zastąpienie domyślnej listy kopiowanych wyników |
+| `-v WERSJA` | Wersja aplikacji/modułu według danego adaptera |
 
-`-C 'pliki katalogi'` kopiuje wejścia pomocnicze do scratch; `-B` wybiera pliki
-kopiowane z powrotem. `--local` wykonuje obliczenie na bieżącej maszynie;
-`--background` uruchamia je w tle. Na WCSS używaj tych opcji w przydzielonej
-alokacji obliczeniowej. `--debug` generuje skrypt bez uruchamiania aplikacji.
+Wartości domyślne pokazuje `POLECENIE --help`. Pamięć w wejściu programu zmienia
+się tylko tam, gdzie opisuje to instrukcja: Gaussian dostaje 80% `-m`, a ORCA
+zachowuje `%maxcore` i porównuje je z rezerwacją. Lokalizacja wyników zależy od
+adaptera; sprawdź jego instrukcję przed dużym obliczeniem.
 
-## Dostępne polecenia
+`--local` uruchamia program na bieżącej maszynie, a `--background` lokalnie
+w tle. W WCSS używaj ich wyłącznie w przydzielonej sesji obliczeniowej.
+Na stacji roboczej wskaż zainstalowany program lub moduł i użyj np.
+`QJOB_PROFILE=local Orca --background -c 4 -m 8 water.inp`.
+ORCA i instalator poleceń obsługują Bash 3.2 macOS; inne adaptery mogą wymagać Linuksa.
+
+## Instrukcje programów
+
+Każda instrukcja ma wersję angielską pod podstawową nazwą i polską z końcówką
+`.pl.md`. Na początku każdej strony znajdują się odnośniki do obu języków.
 
 | Polecenia | Instrukcja |
 |---|---|
-| `Orca` | [ORCA, klaster i macOS](README-ORCA.md) |
-| `Gaussian` (G16, lokalnie także G09/G03) | [Gaussian](README-GAUSSIAN.md) |
-| `Gamess` | [GAMESS US / EDS](README-GAMESS.md) |
-| `Sapt` | [Delaware SAPT2020](README-SAPT.md) |
-| `Gromacs` | [GROMACS](README-GROMACS.md) |
-| `Turbomole` | [TURBOMOLE](README-TURBOMOLE.md) |
-| `Bagel` | [BAGEL](README-BAGEL.md) |
-| `Crest`, `Xtb` | [CREST/xTB](README-CREST-XTB.md) |
-| `Newtonx` | [Newton-X](README-NEWTONX.md) |
-| `OpenMolcas` | [OpenMolcas](README-OPENMOLCAS.md) |
-| `Openqp` | [OpenQP](README-OPENQP.md) |
-| `Cfour`, `Molpro`, `QuantumEspresso`, `Nwchem`, `Dalton`, `Cp2k` | [Zestaw WCSS](README-WCSS-SUITE.md) |
-| `QChem`, `Psi4oep` | [Q-Chem i Psi4+OEPDev](README-QCHEM-PSI4.md) |
-| `sq`, `qglobal` | przegląd Slurma; [dispatcher](README-GLOBAL.md) |
+| `Orca` | [ORCA, także macOS](README-ORCA.pl.md) |
+| `Gaussian` | [Gaussian](README-GAUSSIAN.pl.md) |
+| `Gamess` | [GAMESS US / EDS](README-GAMESS.pl.md) |
+| `Sapt` | [Delaware SAPT2020](README-SAPT.pl.md) |
+| `Gromacs` | [GROMACS](README-GROMACS.pl.md) |
+| `Turbomole` | [TURBOMOLE](README-TURBOMOLE.pl.md) |
+| `Bagel` | [BAGEL](README-BAGEL.pl.md) |
+| `Crest`, `Xtb` | [CREST/xTB](README-CREST-XTB.pl.md) |
+| `Newtonx` | [Newton-X](README-NEWTONX.pl.md) |
+| `OpenMolcas` | [OpenMolcas](README-OPENMOLCAS.pl.md) |
+| `Openqp` | [OpenQP](README-OPENQP.pl.md) |
+| `Cfour`, `Molpro`, `QuantumEspresso`, `Nwchem`, `Dalton`, `Cp2k` | [Programy WCSS](README-WCSS-SUITE.pl.md) |
+| `QChem`, `Psi4oep` | [Q-Chem / Psi4+OEPDev](README-QCHEM-PSI4.pl.md) |
+| `qglobal` | [Dispatcher między klastrami](README-GLOBAL.pl.md) |
 
-## Kolejność konfiguracji
+`sq` pokazuje lokalną kolejkę Slurma. Wirtualna partycja `-p global` wymaga
+skonfigurowanego koordynatora i jest niezależna od partycji WCSS.
 
-Od najniższego do najwyższego priorytetu:
+## Konfiguracja i aktualizacja
 
-1. Domyślne wartości `apps/<app>.sh`.
+Ustawienia stosowane są od najniższego do najwyższego priorytetu:
+
+1. Wartości domyślne aplikacji w `apps/<app>.sh`.
 2. `/etc/qjob/qjob.conf`, następnie `/etc/qjob/<app>.conf`.
 3. Wybrany `profiles/<profil>/qjob.conf`, następnie `<app>.conf`.
 4. `~/.config/qjob/qjob.conf`, następnie `<app>.conf`.
 5. Opcje polecenia.
 
-Można zmienić katalogi przez `QJOB_CONFIG_DIR`, `QJOB_USER_CONFIG_DIR` lub
-`XDG_CONFIG_HOME`. Pliki `.conf` są zaufanym kodem Bash. Aktualizacja repozytorium
-nie nadpisuje konfiguracji w `/etc/qjob/` ani `~/.config/qjob/`.
+Katalogi zmieniają `QJOB_CONFIG_DIR`, `QJOB_USER_CONFIG_DIR` i `XDG_CONFIG_HOME`.
+Pliki konfiguracyjne zawierają zaufany kod Bash. Własne granty i ścieżki
+instalacji przechowuj we własnej konfiguracji.
 
-## Gałęzie, aktualizacja i migracja
+Używaj gałęzi `main`. Sprawdź `git status`, zachowaj lokalne zmiany i wykonaj
+`git pull --ff-only`. Aktualizacja zachowuje `/etc/qjob/` i ustawienia użytkownika.
+`bash tests/run.sh` sprawdza adaptery z atrapami aplikacji i Slurma; nie potwierdza
+poprawności wyników numerycznych ani dostępności programów na danym klastrze.
 
-`main` zawierał starszy kod WCSS, a `site/shared-orca` wspólną adaptację klastra
-oraz macOS. Rozdzielenie chroniło dotychczasową instalację WCSS podczas rozwoju.
-Nie jest wymagane przez program: wspólny kod obsługuje wszystkie środowiska.
-Konsolidacja zachowuje historię obu gałęzi, w tym identyczny plik `sq`, który
-wcześniej trafił do nich osobnymi commitami. Po jej scaleniu `main` może być
-jedyną gałęzią instalacyjną; stara gałąź pozostaje punktem odniesienia.
+`bin/` zawiera polecenia, `apps/` adaptery, `lib/` obsługę zgłoszeń i wykonania,
+`profiles/` ustawienia środowisk, a `site/` przykłady instalacji.
 
-Przed aktualizacją sprawdź `git status` i bieżącą gałąź. Zachowaj lokalne zmiany
-zanim wykonasz `git pull --ff-only`. Nie kopiuj całego repozytorium na działający
-checkout z niezapisanymi zmianami. Przy przejściu ze starszej instalacji najpierw
-uruchom testy i porównaj wynik `Polecenie --debug` z dotychczasową konfiguracją.
-
-Wcześniejsze wdrożenia WCSS używały kilku kopii (`qjob-*`) i osobnych wrapperów
-w `~/bin`. Nowy instalator może zastąpić wybrane wrappery, zachowując ich kopie.
-Migracja wymaga przeniesienia własnego konta i innych osobistych ustawień do
-`~/.config/qjob/`; samo opublikowanie konsolidacji nie migruje istniejących hostów.
-
-## Testy i struktura
-
-```bash
-bash tests/run.sh
-```
-
-Testy używają atrap aplikacji i Slurma: sprawdzają staging, wyniki, błędy,
-zasoby, profile i odporność dispatchera na utratę odpowiedzi. Nie zastępują
-rzeczywistych obliczeń ani sprawdzenia modułów danego klastra. Historyczne testy
-obliczeniowe są opisane w instrukcjach aplikacji.
-
-`bin/` zawiera polecenia, `apps/` adaptery programów, `lib/qjob.sh` opcje i
-nagłówki Slurma, `lib/runtime.sh` wykonanie i kopiowanie wyników, a `profiles/`
-i `site/` ustawienia oraz instalatory. Dodając adapter, umieść funkcje pomocnicze
-w `APP_FUNCS`, a zmienne przekazywane do zadania w `APP_VARS`.
-
-MIT, zob. [LICENSE](LICENSE).
+MIT; zob. [LICENSE](LICENSE).

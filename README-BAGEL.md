@@ -1,5 +1,7 @@
 # BAGEL through qjob
 
+[English](README-BAGEL.md) | [Polski](README-BAGEL.pl.md)
+
 `Bagel` runs one BAGEL JSON input per job on one node. The default mode uses
 `-c` MPI processes with one BAGEL/BLAS thread per process. `--openmp` uses one
 process with `-c` BAGEL/BLAS threads. Both modes start through `mpirun`,
@@ -31,7 +33,7 @@ older UCX/InfiniBand stack. A user installation is sufficient.
 QJOB_PROFILE=wcss /path/to/qjob/bin/Bagel -c 8 -m 16 -t 24 -s shm:20g molecule.json
 ```
 
-The installed `~/bin/Bagel` wrapper selects this profile automatically:
+A command installed with `--profile wcss` selects this profile automatically:
 
 ```bash
 Bagel -c 8 -m 16 -t 24 -s shm:20g molecule.json
@@ -65,28 +67,3 @@ Open MPI's Slurm integration; `--local` does not create an allocation.
 
 References: [BAGEL execution and thread variables](https://nubakery.org/quickstart/how_to_run_bagel.html),
 [official releases](https://github.com/qsimulate-open/bagel/releases).
-
-## Validation on 2026-10-21
-
-| Environment | Module | HF, 2 MPI processes | CASSCF/CASPT2, 2 threads |
-| --- | --- | --- | --- |
-| bohr | `BAGEL/1.2.2-foss-2025b` | PASS | PASS |
-| bose | `BAGEL/1.2.2-foss-2025b` | PASS | PASS |
-| ligol | `BAGEL/1.2.2-foss-2025b` | PASS | PASS |
-| WCSS Lem | `BAGEL/1.2.2-foss-2021a` | PASS | PASS |
-
-Local calculations used the installed `Bagel --local` command. Generated MPI
-and threaded batch scripts passed `sbatch --test-only`. WCSS calculations ran
-inside an existing two-CPU interactive Slurm allocation; the MPI test used an
-isolated local launcher because that allocation contained one Slurm task with
-two CPUs. Production batch scripts request one Slurm task per MPI process.
-
-The HF test energy was -99.84772354 Eh and the CASPT2 test energy was
--100.0623174419 Eh in all environments (agreement within the printed precision;
-verification tolerance: 1e-6 Eh). These are small installation smoke tests.
-Both the static and shared libxc builds passed all 20556 upstream tests on
-each local host.
-
-Shared commands are installed under `/usr/local/bin/Bagel`; WCSS uses
-`~/bin/Bagel` and its separate `~/bin/qjob-bagel` directory. Previous shared
-commands and configuration are preserved under `/var/backups/qjob-bagel/`.

@@ -1,10 +1,8 @@
-# TURBOMOLE przez qjob
+# TURBOMOLE
 
-Na bose pakiet **TURBOMOLE 8.0.1** jest instalowany przez EasyBuild, jako
-`TURBOMOLE/8.0.1`. Osobny moduł `TmoleX/8.0.1` udostępnia interfejs
-**TmoleX26** z dystrybucji 8.0.1 i ładuje moduł obliczeniowy.
+[English](README-TURBOMOLE.md) | [Polski](README-TURBOMOLE.pl.md)
 
-W katalogu z przygotowanymi plikami `control`, `coord`, `basis`, `mos` itd.:
+Run from a directory containing `control`, `coord`, basis and orbital files:
 
 ```bash
 Turbomole -c 4 -m 8 -t 24 ridft
@@ -12,17 +10,16 @@ Turbomole -c 4 -m 8 -t 24 jobex -ri -c 200
 Turbomole --arch mpi -c 4 -m 8 ridft
 ```
 
-Opcje po nazwie programu są przekazywane do programu. Domyślnie qjob stosuje
-SMP, 4 rdzenie, 8 GB i 24 godziny. Przy jednym rdzeniu wybiera program
-szeregowy. MPI stosuje jeden wątek OpenMP na proces; SMP przydziela tyle
-wątków, ile rdzeni. Na tej instalacji zadania mieszczą się na jednej maszynie.
+qjob options precede the program name; later options go to that program.
+`-c` selects SMP threads by default, or MPI processes with `--arch mpi`.
+A single core selects serial execution. `-m` is total Slurm memory in GiB;
+it does not rewrite memory controls in `control`. SMP is single-node.
+Only use a multi-node MPI request with a compatible installation and shared
+working directory.
 
-Wyniki i zmiany plików TURBOMOLE pozostają w katalogu roboczym.
-`TURBOTMPDIR` wskazuje prywatny lokalny scratch qjob. Standardowy zapis
-programu trafia do `<katalog>_<program>.log`; poprzedni zapis do `.old`.
-Scratch jest usuwany po sukcesie zgodnie z ustawieniem `clean_tmp`.
-
-Przygotowanie wejścia bez zgłoszenia do kolejki:
+Results stay in the working directory. `TURBOTMPDIR` points to private scratch.
+Standard output is `<directory>_<program>.log`; an existing log becomes `.old`.
+Scratch cleanup follows `clean_tmp`.
 
 ```bash
 Turbomole --local -c 1 x2t water.xyz > coord
@@ -30,22 +27,16 @@ Turbomole --local -c 1 define
 Turbomole --env -c 4 ridft
 ```
 
-`--init` wykonuje dodatkowo `dscf`, a przy `$rij` w `control` — `ridft`.
-Przed obliczeniami wymagany jest `control`. `-v` zmienia wersję modułu.
+`--env` prints environment setup. `--init` first runs `dscf`, or `ridft` when
+`control` contains `$rij`. A prepared `control` is required for calculations.
+Use allocated resources for computational work on WCSS.
 
-GUI uruchamia się w sesji z dostępnym ekranem X11:
+The Solvay deployment uses `TURBOMOLE/8.1` and the separate GUI module
+`TmoleX/2027.0`. Version selection belongs in `/etc/qjob/turbomole.conf`;
+set `TM_MODULE=TURBOMOLE`, `version=8.1` and `TM_PURGE_MODULES=true` for that
+installation. WCSS uses the site's lower-case `turbomole` module; check available
+versions on a compute node before using `-v`. A GUI requires an X11 session.
 
-```bash
-module load TmoleX/8.0.1
-tmolex
-```
-
-Konfiguracja bose jest w `/etc/qjob/turbomole.conf`, kod w
-`/opt/qjob/apps/turbomole.sh`, a polecenie w `/usr/local/bin/Turbomole`.
-`site/install-turbomole.sh` instaluje konfigurację, jeśli jej brak, i zachowuje
-poprzednie polecenie jako `.old`. Domyślny moduł na innych profilach pozostaje
-`turbomole`, zgodnie z dotychczasową konfiguracją WCSS.
-
-Globalny dispatcher qjob obsługuje obecnie aplikacje przyjmujące pliki
-wejściowe; `Turbomole` przyjmuje nazwę programu i pracuje na całym katalogu,
-więc należy wskazać lokalną partycję.
+`site/install-turbomole.sh` preserves existing site configuration.
+User overrides belong in `~/.config/qjob/turbomole.conf`.
+Directory-based TURBOMOLE jobs are not supported by the global dispatcher.

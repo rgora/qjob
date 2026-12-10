@@ -1,8 +1,10 @@
 # WCSS chemistry wrappers
 
-User commands are installed in `$HOME/bin`; the isolated implementation is in
-`$HOME/bin/qjob-wcss-suite`. The WCSS profile selects `lem-cpu-short`, the user's
-existing accounting project, and the WCSS module initialization script.
+[English](README-WCSS-SUITE.md) | [Polski](README-WCSS-SUITE.pl.md)
+
+Install these commands from the common qjob checkout with `--profile wcss`.
+The profiles select `lem-cpu-short` and initialize modules on the compute node.
+Set your own allocation in user configuration or pass `-A YOUR_PROJECT`.
 
 | Command | Default module | Input | Parallel execution |
 | --- | --- | --- | --- |
@@ -47,29 +49,7 @@ that installation. CFOUR stages the module's GENBAS and ECPDATA unless supplied
 explicitly with `-C`; CFOUR_NUM_CORES=1 prevents the driver from spawning extra MPI
 processes while `-c` controls threading.
 
-## Validation, 2026-10-21
-
-All module names and executables were checked on the WCSS Lem compute node.
-Local integration tests cover allocation directives, staging, logs, hidden
-restart files, failure status, scratch retention and the one-node restriction.
-Actual H2 calculations were run through all seven wrappers with two allocated
-CPUs inside a WCSS Slurm interactive allocation (job 6135785); all returned zero.
-MPI process counts were checked in the native outputs where reported. The initial Molpro smoke input used bohr; the final check explicitly uses angstrom.
-These checks exercise `--local` within the allocation; they are distinct from direct
-batch submissions. Generated batch scripts are separately checked with
-`sbatch --test-only`. Test inputs and detailed evidence are kept under
-`$HOME/qjob-wcss-suite/`.
-
-## Quantum ESPRESSO toolchains
-
-`lfoss/2025b` is based on LLVM (WCSS loads LLVM 20.1.8 and Open MPI 5.0.8);
-`foss/2025a` is based on GCC 14.2.0 and Open MPI 5.0.7. Both are builds of QE 7.5,
-with different compilers and dependent library versions. Do not manually mix
-MPI libraries across the two builds. Neither name implies a universal speed or
-accuracy advantage; compare on the actual workload.
-
-References:
-- https://docs.easybuild.io/api/easybuild/toolchains/lfoss/
-- https://docs.easybuild.io/common-toolchains/
-- https://www.molpro.net/manual/doku.php?id=running_molpro
-- https://www.quantum-espresso.org/Doc/user_guide/node19.html
+The QE profile uses `lfoss/2025b` (LLVM/Open MPI). An alternative
+`7.5-foss-2025a` build uses GCC/Open MPI. Keep each module's compiler and MPI
+libraries together; benchmark the actual workload before choosing between them.
+See the [WCSS resource guide](README-WCSS.md) for node and scratch selection.

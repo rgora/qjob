@@ -1,24 +1,48 @@
-# Q-Chem i Psi4+OEPDev
+# Q-Chem and Psi4+OEPDev
 
+[English](README-QCHEM-PSI4.md) | [Polski](README-QCHEM-PSI4.pl.md)
 
-Poniższe wartości domyślne odnoszą się do profilu WCSS. Konfiguracja site,
-profil lokalny i preferencje użytkownika mogą je zmienić.
+## Q-Chem
 
-| | ORCA | Turbomole | Q-Chem |
-|---|---|---|---|
-| domyślnie | 32 rdz., 200 GB, shm:400g, 72 h | 32 rdz., 128 GB, shm:200g, 72 h | 16 rdz., 32 GB, shm:100g, 72 h |
-| gdzie liczy | TMPDIR (kopiuje inp, gbw, xyz, hess, oin, mp2nat, loc) | katalog bieżący, `TURBOTMPDIR=$TMPDIR` | wejście w katalogu, `QCSCRATCH=$TMPDIR` |
-| zasoby w wejściu | `--pal sync`: `%pal nprocs` = rdzenie (w kopii w TMPDIR); ostrzeżenie, gdy `%maxcore`×rdzenie > 90% pamięci | `PARA_ARCH`, `PARNODES` | `MEM_TOTAL` = 90% `-m` wpisywane do każdego `$rem` (w kopii) |
-| wynik | `<inp>-<jobid>.log`, `.err` | `<katalog>_<program>.log` | `<inp>.log` |
-| Slurm | `--ntasks-per-node` | `--cpus-per-task` (smp) / `--ntasks-per-node` (mpi) | `--cpus-per-task` (`-nt`) / `--ntasks-per-node` (`-np`) |
+```bash
+QChem -c 8 -m 32 -t 24 molecule.in
+QChem --arch mpi -c 8 -m 32 molecule.in
+QChem --save -c 8 -m 32 restart.in
+```
 
-**Psi4 + OEPDev** (`Psi4oep`): 8 rdz., 32 GB, 24 h, `--cpus-per-task`. Liczy w katalogu wejścia
-(skany czytają i dopisują CSV, więc można je przerywać i wznawiać), `PSI_SCRATCH=$TMPDIR`.
-Środowisko: `-v 1.11` → `~/PD/opt/psi4/psi4-oepdev-1.11.sh`, `-v 1.11-dev` → `…-1.11-dev.sh`
-(gałąź dev/tdscf-tda), albo `--env PLIK`. Wątki i pamięć (90% `-m`) są narzucane przez
-`libexec/psi4-oepdev-run` — `set_num_threads()`/`set_memory()` w skrypcie są ignorowane
-(`PSI4OEP_HONOR_INPUT=1` to wyłącza). Wejście `*.py` (psiapi) albo Psithon (`*.in` → `*.out`);
-stdout przebiegu trafia do `<wejście>-<jobid>.log`.
+`-c` is shared-memory threads (`-nt`) by default, or MPI processes (`-np`) with
+`--arch mpi`. `-m` is total node memory in GiB. A working input copy receives
+`MEM_TOTAL` equal to 90% of `-m` in MB in every `$rem`; `--mem-frac P` changes
+that fraction. The original input stays unchanged. `QCSCRATCH=$TMPDIR`.
+Output is `<input>.log`; an existing log becomes `.old`.
 
-W zadaniach Slurm: 300 s przed limitem czasu zadanie dostaje USR1 i kopiuje pliki
-z `--copy-back` (np. aktualny `.gbw`) do katalogu zadania; potem wykonuje się normalny epilog.
+`--save` preserves scratch as `<input>.chk/` and uses an existing directory
+for restart with `SCF_GUESS READ`. Default resources are 16 cores, 32 GiB,
+72 hours and `shm:100g`; choose scratch explicitly for large jobs.
+`QC_HOME_PATTERN` or the site's `qchem` module selects the installation.
+
+## Psi4 + OEPDev
+
+```bash
+Psi4oep -c 8 -m 32 -t 24 calculation.py
+Psi4oep --env /path/to/psi4-environment.sh -c 8 calculation.in
+Psi4oep --args '--methods cis,tda-hf' scan.py
+```
+
+Inputs may be PsiAPI `.py` scripts or Psithon `.in` files.
+The calculation runs in the input directory with `PSI_SCRATCH=$TMPDIR`;
+stdout is `<input>-<jobid>.log`, and Psithon also writes `<input>.out`.
+Defaults are eight threads, 32 GiB and 24 hours.
+
+The launcher sets threads from `-c` and memory to 90% of `-m`, overriding
+`set_num_threads()`/`set_memory()` in scripts. `PSI4OEP_HONOR_INPUT=1` disables
+that override; keep native settings within the allocation.
+`--mem-frac P` changes the fraction. `--args` supports `%c` for cores and `%M`
+for the integer Psi4 memory value in GiB.
+
+`-v 1.11` selects `$HOME/PD/opt/psi4/psi4-oepdev-1.11.sh`; `1.11-dev` selects
+the corresponding development environment. Use `--env FILE` for a different
+installation. These environments are provided separately from qjob.
+
+Both adapters use the shared qjob configuration order. On WCSS see the
+[resource guide](README-WCSS.md), especially the RAM cost of `shm` scratch.

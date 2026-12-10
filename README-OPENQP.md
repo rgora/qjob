@@ -1,31 +1,34 @@
 # OpenQP
 
-Polecenie `Openqp` korzysta z modułu `OpenQP/1.3.1-foss-2025b` na bohr,
-bose i ligol. Domyślnie rezerwuje jedną maszynę, 4 rdzenie, 8 GB i 24 godziny.
-Każdy plik `.inp` lub kanoniczny `.oqp` oznacza osobne zadanie.
+[English](README-OPENQP.md) | [Polski](README-OPENQP.pl.md)
+
+`Openqp` submits one `.inp` or canonical `.oqp` input per job.
+Defaults are one node, four cores, 8 GiB and 24 hours.
 
 ```bash
-Openqp -c 4 -m 8 -t 24 water.inp          # jeden proces, 4 wątki OpenMP
-Openqp --mpi -c 4 -m 8 water.inp          # 4 procesy MPI, po jednym wątku
+Openqp -c 4 -m 8 -t 24 water.inp       # One process, four OpenMP threads
+Openqp --mpi -c 4 -m 8 water.inp       # Four MPI processes, one thread each
 Openqp -C 'geometry.xyz restart.json' calculation.inp
-Openqp --debug -c 2 water.inp            # pokaż skrypt bez zgłoszenia
-Openqp -p global -c 4 -m 8 water.inp     # wejścia i pliki pomocnicze w /shared
+Openqp --debug -c 2 water.inp
 ```
 
-Wejście jest kopiowane bez zmian do prywatnego scratch. Pliki `.xyz` i `.json`
-o tej samej nazwie bazowej są kopiowane domyślnie; pozostałe pliki pomocnicze
-wskaż przez `-C`. Wątki ogranicza przydział `-c` i `OMP_THREAD_LIMIT`;
-w trybie MPI każdy proces używa jednego wątku OpenMP. Wielowątkowy BLAS jest
-wyłączony, aby nie mnożyć liczby wątków ponad rezerwację.
+The input is copied unchanged to private scratch. Matching `.xyz` and `.json`
+files are staged automatically; use `-C` for other auxiliary files.
+Threads are limited by `-c` and `OMP_THREAD_LIMIT`; BLAS threading is disabled
+to avoid nested oversubscription. MPI mode needs an MPI-enabled installation.
 
-Wyniki wracają do osobnego katalogu `<nazwa>-qjob-<jobid>/`: zawiera on kopię
-wejścia, natywny `<nazwa>.log`, `stdout.log`, `stderr.log`, pliki JSON i inne
-produkty obliczenia. Taki sam katalog jest kopiowany także po błędzie;
-scratch pozostaje wtedy do diagnostyki. `-B` zastępuje domyślne kopiowanie
-tego katalogu. Do uruchomienia na przydzielonych interaktywnie zasobach służy
-`Openqp --local`; `--background` uruchamia obliczenie lokalne w tle.
+Results return in `<base>-qjob-<jobid>/`, including the input, native log,
+`stdout.log`, `stderr.log`, JSON files and other outputs. The same directory
+is returned after failure and scratch is retained for diagnosis. `-B` overrides
+copy-back selection. `--local` runs within an existing interactive allocation;
+`--background` starts local execution in the background.
 
-Instalacja dodatku w istniejącym `/opt/qjob`: `sudo bash site/install-openqp.sh`.
-Ustawienia aplikacji znajdują się w `/etc/qjob/openqp.conf`, a osobiste ustawienia
-w `~/.config/qjob/openqp.conf`. Instalator zachowuje istniejącą konfigurację.
-Testy bez OpenQP i Slurma: `bash tests/test_openqp.sh`.
+The shared profile uses `OpenQP/1.3.1-foss-2025b`. The WCSS profile selects a
+private standalone installation at `$HOME/PD/opt/openqp/1.3.1/openqp` and disables
+MPI mode. Set `OPENQP_BINARY` in user configuration for your own installation.
+An available qjob command does not grant access to another user's software.
+
+Install using `site/install-openqp.sh` on a configured cluster, or expose the
+command using the common installer. Application settings are in
+`/etc/qjob/openqp.conf` and `~/.config/qjob/openqp.conf`.
+Tests without OpenQP/Slurm: `bash tests/test_openqp.sh`.

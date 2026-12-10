@@ -1,62 +1,40 @@
-# GROMACS przez qjob
+# GROMACS
 
-`Gromacs` przyjmuje przygotowany plik `.tpr` i wstawia do kolejki jedno zadanie
-na każdy plik. Uruchamia `gmx mdrun` na jednym węźle, z jednym procesem
-thread-MPI i liczbą wątków OpenMP podaną przez `-c`. Przygotowanie modelu
-i `grompp` pozostają osobnym etapem.
+[English](README-GROMACS.md) | [Polski](README-GROMACS.pl.md)
+
+`Gromacs` submits one prepared `.tpr` per job. It runs `gmx mdrun` on one node
+with one thread-MPI process and `-c` OpenMP threads. Model preparation and
+`grompp` remain separate steps.
 
 ```bash
 Gromacs -c 4 -m 8 -t 24 md.tpr
-Gromacs --debug -c 4 md.tpr       # podgląd skryptu bez wysyłania
 Gromacs --cpu -c 8 md.tpr
 Gromacs --gpu -c 4 md.tpr
 Gromacs --checkpoint md.cpt md.tpr
+Gromacs --debug md.tpr
 ```
 
-`-m` oznacza GB pamięci na węzeł, `-t` godziny. Parametry symulacji pochodzą
-z TPR; opcjonalne `--nsteps N` jawnie nadpisuje liczbę kroków.
-Restart z checkpointu używa `-noappend`: tworzy nową część wyników zamiast
-wymagać poprzednich trajektorii i dopisywać do nich w scratchu.
-Checkpoint może mieć ścieżkę bezwzględną lub ścieżkę względem katalogu TPR.
+`-m` reserves total node memory in GiB; `-t` is hours or a Slurm duration.
+Simulation parameters come from the TPR. `--nsteps N` explicitly overrides the
+step count. Checkpoint restart uses `-noappend` to create a new output part.
+Checkpoint paths may be absolute or relative to the TPR directory.
 
-Na **bose i bohr** domyślny moduł to `GROMACS/2026.2-foss-2025b`, tryb CPU.
-Na **ligol** używany jest `GROMACS/2026.2-foss-2025b-CUDA-12.9.1`, tryb GPU.
-Ligol nie ma obecnie GPU GRES w Slurmie, więc zadanie GPU rezerwuje cały
-węzeł przez `--exclusive`. `--cpu` nie wymusza tej rezerwacji.
-Domyślne zasoby aplikacji to 4 rdzenie, 8 GB i 24 godziny.
+On Solvay CPU hosts, the configured module is `GROMACS/2026.2-foss-2025b`.
+The ligol GPU installation uses `GROMACS/2026.2-foss-2025b-CUDA-12.9.1`.
+Where GPU GRES is unavailable, the configured GPU mode reserves the whole node;
+`--cpu` does not force that reservation. Defaults are four cores, 8 GiB and 24 hours.
 
-Obliczenie działa w prywatnym lokalnym scratchu. Wyniki o prefiksie nazwy
-TPR (`.log`, `.edr`, `.gro`, `.trr`, `.xtc`, `.cpt`, `.xvg`, `.dat`, `.mtx`)
-wracają do katalogu wejściowego. Scratch pozostaje po błędzie; zachowanie po
-sukcesie określa `clean_tmp`. Qjob wypisuje jego ścieżkę i ścieżkę bieżącego
-logu symulacji. Komunikaty programu są również w `slurm-<jobid>.out`.
-Nie uruchamiaj równocześnie dwóch zadań z tym samym TPR w tym samym katalogu:
-oba zapisywałyby wyniki pod tym samym prefiksem.
+Private scratch holds intermediate files. Outputs with the TPR prefix
+(`.log`, `.edr`, `.gro`, `.trr`, `.xtc`, `.cpt`, `.xvg`, `.dat`, `.mtx`)
+return to the input directory. Do not run two calculations with the same TPR
+in the same directory concurrently: they would share output names.
+Scratch is retained on failure and cleaned according to the site policy.
 
-## Instalacja i inne środowiska
+Install the command with `site/install-gromacs.sh` on a configured cluster.
+Set the module, mode and any GPU GRES in `/etc/qjob/gromacs.conf` or
+`~/.config/qjob/gromacs.conf`; see `site/gromacs*.conf.example`.
+WCSS requires a suitable module and partition rather than the Solvay defaults.
+`-v` selects the module version; `GROMACS_MODULE_TEMPLATE` may contain `%v`.
 
-Na trzech lokalnych serwerach, po aktualizacji `/opt/qjob`:
-
-```bash
-sudo /opt/qjob/site/install-gromacs.sh
-```
-
-Instalator tworzy `/etc/qjob/gromacs.conf` i dowiązanie
-`/usr/local/bin/Gromacs -> /opt/qjob/bin/Gromacs`. Istniejący skrypt zachowuje
-jako `.old`; istniejącej konfiguracji nie nadpisuje. Instalacja GROMACS
-jest osobna od instalacji tego polecenia.
-
-Konfiguracja kolejki i scratcha pozostaje w `/etc/qjob/qjob.conf`.
-W WCSS ustaw właściwą partycję, moduł GROMACS i ewentualny GPU GRES w
-konfiguracji miejsca lub użytkownika. Przykłady są w
-`site/gromacs.conf.example` i `site/gromacs-gpu.conf.example`.
-`-v` wybiera wersję modułu; `GROMACS_MODULE_TEMPLATE` może zawierać `%v`.
-
-Na laptopie z zainstalowanym GROMACS można użyć:
-
-```bash
-QJOB_PROFILE=local Gromacs --cpu --background -c 2 md.tpr
-```
-
-W `~/.config/qjob/gromacs.conf` można ustawić `GROMACS_BINARY=/pełna/ścieżka/gmx`
-albo skonfigurować moduł. Qjob nie instaluje GROMACS na laptopie.
+For an installed workstation executable, set `GROMACS_BINARY=/absolute/path/to/gmx`
+and use `QJOB_PROFILE=local Gromacs --cpu --background -c 2 md.tpr`.

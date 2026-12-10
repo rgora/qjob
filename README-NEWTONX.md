@@ -1,5 +1,7 @@
 # Newton-X qjob integration
 
+[English](README-NEWTONX.md) | [Polski](README-NEWTONX.pl.md)
+
 `Newtonx` runs one prepared directory per job. The installed package is the
 upstream Newton-X 26a release, containing NX-CS and NX-NS executables and source.
 The trajectory driver is serial; requested CPUs are available to its quantum
@@ -42,35 +44,9 @@ belong in `/etc/qjob/newtonx.conf`, a profile, or `~/.config/qjob/newtonx.conf`.
 The integration is limited to one node per trajectory. Submit separate jobs for
 an ensemble; directory-based jobs do not support the `global` dispatcher.
 
-## Installation layout
-
-On bohr, bose and ligol:
-
-- EasyBuild recipe: `Newton-X-26a.eb`; module: `Newton-X/26a`.
-- Software: `/opt/easybuild/software/Newton-X/26a`.
-- Command: `/usr/local/bin/Newtonx` -> `/opt/qjob/bin/Newtonx`.
-
-On WCSS:
-
-- Software: `$HOME/PD/opt/Newton-X/26a`.
-- Command: `$HOME/bin/Newtonx`, private runtime `$HOME/bin/qjob-newtonx`.
-- Environment: `source ~/PD/opt/Newton-X/26a/env.sh`.
-- Compute-node module: `module use ~/PD/opt/modules; module load Newton-X/26a`.
-- Default queue/account: `lem-cpu-short`, `hpc-rgora-1721393588`; override with
-  `-p`, `-A`, or user configuration as appropriate for the requested wall time.
-
-The WCSS default ORCA module is site-selected (`ORCA`); the cluster pins ORCA
-6.1.1. Backend interfaces require their own electronic-structure inputs. Analytical
-model validation does not establish that every backend/method combination works.
-Optional Python applications MELTS, ULaMDyn and Skitten are included as upstream
-source, with no separate Python environment installed by this deployment.
-
-## Verification
-
-`bash tests/test_newtonx.sh` tests directory staging, symbolic links, copy-back,
-exit-code propagation, failed-scratch retention and resource validation.
-Real NX-CS and NX-NS analytical Tully model trajectories were run through qjob
-on all four installation targets. Batch-runtime scripts were also executed
-directly to test local scratch and returned results. Scheduled submissions passed
-`sbatch --test-only`; actual scheduling validation was unavailable while queues
-were occupied, and the pending smoke jobs were cancelled.
+The shared installation uses module `Newton-X/26a`. The WCSS profile expects
+`$HOME/PD/opt/Newton-X/26a`; set `NX_ROOT` if your installation differs.
+Set the allocation through user configuration or `-A`; the default WCSS queue
+is `lem-cpu-short`. Backend interfaces require their own electronic-structure
+inputs and compatible installations. Selecting a backend does not validate
+all method/interface combinations.

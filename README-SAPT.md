@@ -1,7 +1,9 @@
 # Delaware SAPT2020
 
+[English](README-SAPT.md) | [Polski](README-SAPT.pl.md)
+
 `Sapt` submits Delaware SAPT on one node through the SAPT-fastdf interface
-to ORCA 6 by default. Select the original pipeline with `--backend native`.
+to ORCA 6 by default. Select the native front end with `--backend native`.
 The SAPT package is installed separately under its own licence; qjob does not
 distribute it. The default ORCA backend installation is
 `/opt/sapt/SAPT2020.3-ORCA6-mq256`; WCSS uses the configured installation under
@@ -18,16 +20,16 @@ The `-mq256` installation raises the compiled quadrature limit to
 `MAXQUAD=256`. It also replaces the fixed 50-point frequency buffers in
 `df/auxdisp.F` and `cks/cksdispind.F` with buffers sized by `MAXQUAD`; changing
 the common-block parameter alone is insufficient. All affected libraries and
-programs must be rebuilt together in a separate directory. The old installation
-can still be selected with `--sapt-root /path/to/SAPT2020.3-ORCA6`.
-
+programs must be rebuilt together in a separate directory. 
 Select the actual frequency grid with `cks_quadrature_points` in the `.sapt`
 input, for example `cks_quadrature_points 256`. Raising the compiled limit does
 not change the input/default quadrature count. Converge the requested grid for
 the target calculation; a larger limit does not establish accuracy by itself.
 
-Existing scripts that submit `nameP.data` must now include `--backend native`.
-Input filenames do not select a backend automatically.
+Input filenames do not select a backend automatically: `nameP.data` requires
+`--backend native`.
+
+## Inputs and backends
 
 For `--backend native`, submit the perturbation input `nameP.data` from the
 directory containing its matching SCF/integral inputs. Files starting with `name` and ending in
@@ -55,6 +57,8 @@ licensed installations; qjob includes neither program. Our ORCA 6 integration
 uses `orca_2json` to export molecular orbitals through the supported JSON
 interface. It does not read version-dependent GBW offsets.
 
+## Scope and response convergence
+
 The current isolated build uses the original integral engine, limited to
 angular momentum l <= 4 in **both** orbital and auxiliary bases. Check auxiliary
 bases explicitly; a triple-zeta orbital basis alone does not establish support.
@@ -78,6 +82,8 @@ its isolated scratch provides this by default.
 The ORCA 6 adaptation is qualified first for this HF route; general DFT
 functionals require separate validation of their ORCA grid and kernel settings.
 
+## Resources and results
+
 `-c` reserves OpenMP threads on one node. BLAS runs with one thread to avoid
 nested threading; serial sections do not become parallel by increasing `-c`.
 `-m` reserves total node memory and does not rewrite native SAPT memory inputs.
@@ -91,6 +97,8 @@ completion markers and rejects common subprocess failures even when a subprocess
 exits zero despite an incomplete calculation. It does not validate scientific completeness or
 convergence of every requested component: inspect all convergence messages and
 compare appropriate numerical reference values.
+
+## Native CHF response
 
 This wrapper does not convert an ordinary SAPT calculation to CHF dispersion.
 Specify the required response controls in the native inputs. In SAPT2020.3 the
@@ -108,6 +116,8 @@ The wrapper does not patch the licensed SAPT installation.
 Converge imaginary-frequency quadrature (`NQUAD`) for the target system and
 precision. A successful run with the default quadrature is not a convergence
 test. Retain the separate direct and exchange–dispersion results.
+
+## Configuration
 
 Configure `SAPT_ROOT` and optional whitespace-separated `SAPT_MODULES` in
 `/etc/qjob/sapt.conf` or `~/.config/qjob/sapt.conf`. Use `--sapt-root` to override

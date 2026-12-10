@@ -1,5 +1,7 @@
 # CREST and xTB
 
+[English](README-CREST-XTB.md) | [Polski](README-CREST-XTB.pl.md)
+
 `Crest` and `Xtb` submit one calculation to the local Slurm controller.
 The lower-case `crest` and `xtb` executables are provided by modules.
 
