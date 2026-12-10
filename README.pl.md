@@ -2,9 +2,13 @@
 
 [English](README.md) | [Polski](README.pl.md)
 
-qjob udostępnia wspólny interfejs do uruchamiania programów chemii obliczeniowej.
-Konfiguracja wybiera kolejkę, zasoby, scratch, moduły i ścieżki programów.
-Programy i ich licencje trzeba zainstalować osobno.
+qjob powstał do zgłaszania zadań chemii obliczeniowej na lokalnym klastrze
+autora (Solvay) oraz we Wrocławskim Centrum Sieciowo-Superkomputerowym (WCSS).
+Ustawienia środowiska są oddzielone od adapterów aplikacji, co powinno ułatwiać
+dostosowanie qjob do innych środowisk korzystających ze Slurma. Konfiguracja
+wybiera partycje, zasoby, scratch, moduły i ścieżki programów. Obsługiwane jest
+także wykonanie lokalne bez Slurma. Programy i ich licencje trzeba
+zainstalować osobno.
 
 ## Instalacja
 
