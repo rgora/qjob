@@ -10,6 +10,8 @@ Configuration selects partitions, resources, scratch space, modules and executab
 paths. Local execution without Slurm is also supported. Applications and their
 licences are installed separately.
 
+For another cluster or centre, see [Deploy qjob on another Slurm cluster](docs/new-cluster.md).
+
 ## Install
 
 ```bash

@@ -10,6 +10,8 @@ wybiera partycje, zasoby, scratch, moduły i ścieżki programów. Obsługiwane 
 także wykonanie lokalne bez Slurma. Programy i ich licencje trzeba
 zainstalować osobno.
 
+Wdrożenie w innym centrum opisuje [instrukcja konfiguracji nowego klastra](docs/new-cluster.pl.md).
+
 ## Instalacja
 
 ```bash
