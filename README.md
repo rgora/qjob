@@ -2,10 +2,13 @@
 
 [English](README.md) | [Polski](README.pl.md)
 
-qjob provides a common command-line interface for computational chemistry
-programs. Configuration selects the scheduler, resources, scratch space,
-modules and executable paths. Applications and their licences are installed
-separately.
+qjob was developed to submit computational chemistry jobs to the author's
+local cluster (Solvay) and the Wrocław Centre for Networking and Supercomputing
+(WCSS). Site-specific settings are kept separate from the application adapters,
+so it should be straightforward to adapt qjob to other Slurm-based environments.
+Configuration selects partitions, resources, scratch space, modules and executable
+paths. Local execution without Slurm is also supported. Applications and their
+licences are installed separately.
 
 ## Install
 
