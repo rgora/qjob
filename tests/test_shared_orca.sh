@@ -86,6 +86,12 @@ unset -f cp
 mkdir "$test_dir/no-config"
 QJOB_PROFILE=wcss QJOB_CONFIG_DIR=$test_dir/no-config "$root/bin/Orca" --debug water.inp > wcss.sh
 grep -q '^#SBATCH --gres=storage:shm:400g$' wcss.sh
+grep -q '^#SBATCH -p lem-cpu-short$' wcss.sh
+grep -q 'declare -- version="6.1.1"' wcss.sh
+grep -q 'declare -- ORCA_MODULE_TEMPLATE="ORCA/%v-gompi-2023b-avx2"' wcss.sh
+grep -q 'declare -- ORCA_PURGE_MODULES="true"' wcss.sh
+QJOB_PROFILE=wcss QJOB_CONFIG_DIR=$test_dir/no-config "$root/bin/Orca" --debug -v 6.0.1 water.inp > wcss-version.sh
+grep -q 'declare -- version="6.0.1"' wcss-version.sh
 # A native binary needs neither a module nor Slurm; user settings and CLI win.
 printf 'ORCA_BINARY=%q\n' "$test_dir/fake-bin/orca" > "$QJOB_USER_CONFIG_DIR/orca.conf"
 printf 'cores=3\nmemory=6\n' > "$QJOB_USER_CONFIG_DIR/qjob.conf"
