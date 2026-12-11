@@ -3,11 +3,13 @@
 [English](README-GAMESS.md) | [Polski](README-GAMESS.pl.md)
 
 `Gamess` uruchamia GAMESS US z narzędziami EDS na jednym węźle,
-w wariancie sockets/DDI lub MPI/DDI. Domyślny program to `gamess.eds.x`. Instalacja musi też zawierać
+w wariancie sockets/DDI lub MPI/DDI. Domyślny program to `gamess.eds.x`.
+Instalacja musi też zawierać
 `gms-files.bash`, `auxdata/`, `tools/eds/eds_checkpoint.py`
 i `tools/eds/eds_results.py`. Zwykła instalacja GAMESS bez tych narzędzi nie
-wystarczy. Wariant sockets wymaga ponadto `ddikick.x`; MPI wymaga `srun`
-z PMIx oraz narzędzi EDS obsługujących `--launcher-kind mpi` i `--require-complete`.
+wystarczy. Wariant sockets wymaga ponadto `ddikick.x`. MPI wymaga przydziału
+Slurma i zgodnego launchera (`srun` z PMIx albo natywnego `mpirun`) oraz narzędzi
+EDS obsługujących `--launcher-kind mpi` i `--require-complete`.
 GAMESS, narzędzia EDS i dostęp do instalacji zapewnia się osobno.
 
 ```bash
@@ -34,6 +36,41 @@ Wyniki wracają do `<nazwa>-qjob-<host>-<id>/`: wejście, log programu,
 Duże binarne pliki robocze pozostają w scratchu. Po błędzie wyniki tekstowe
 wracają, a scratch pozostaje; `--clean-tmp false` zachowuje go też po sukcesie.
 WCSS może usunąć scratch po zakończeniu przydziału.
+
+## Solvay: EDS sockets i MPI
+
+Na **bohr, fermi, bose i ligol** obie kompilacje EDS 2.9 są zainstalowane
+we wspólnym katalogu `/opt/gamess/Jul152024R2P1/`:
+
+| Program | Backend | Wybór |
+|---|---|---|
+| `gamess.eds.x` | EDS sockets/DDI | Domyślnie: `Gamess …` |
+| `gamess.eds-mpi.x` | EDS MPI/DDI | Jawnie: `Gamess --ddi mpi -v eds-mpi …` |
+
+```bash
+# Domyślny EDS sockets
+Gamess -c 4 -m 8 -t 24 input.inp
+
+# Jawny wybór EDS MPI z tego samego katalogu instalacji
+Gamess --ddi mpi -v eds-mpi -c 4 -m 8 -t 24 input.inp
+```
+
+**Sockets pozostaje domyślny.** MPI wybierz jawnie, gdy jest potrzebne;
+samo `-v eds-mpi` nie zastępuje wymaganej opcji `--ddi mpi`.
+Przy `-c 4` MPI rezerwuje osiem zadań (cztery procesy obliczeniowe i cztery
+serwery danych), a `-m 8` nadal oznacza 8 GiB na cały węzeł.
+
+Konfiguracja miejsca w `/etc/qjob/gamess.conf` zapewnia zgodne moduły
+i natywny launcher `mpirun`: Intel MPI na bohr/fermi/bose oraz Open MPI
+na ligol. Dla tych poleceń użytkownik nie musi zmieniać katalogu instalacji
+ani ręcznie ładować innego środowiska MPI.
+
+Na Bose pozostaje także `gamess.stock-mpi.x`, osobna kompilacja zwykłego
+GAMESS MPI bez EDS. Wybiera ją `--ddi mpi -v stock-mpi`; do EDS używaj `eds-mpi`.
+
+Oba warianty EDS sprawdzono na czterech hostach 11 grudnia 2026 r. na małych
+obliczeniach kontrolnych EDS RHF/MP2 i UHF/UMP2. Testy obejmują te wejścia,
+a nie wydajność i skalowanie dla dużych układów.
 
 ## Backend i instalacja
 

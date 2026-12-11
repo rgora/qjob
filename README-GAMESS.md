@@ -3,11 +3,12 @@
 [English](README-GAMESS.md) | [Polski](README-GAMESS.pl.md)
 
 `Gamess` runs GAMESS US with the EDS runtime tools on one node, using either
-sockets/DDI or MPI/DDI. The default executable is `gamess.eds.x`. The installation must
-also provide `gms-files.bash`, `auxdata/`,
+sockets/DDI or MPI/DDI. The default executable is `gamess.eds.x`.
+The installation must also provide `gms-files.bash`, `auxdata/`,
 `tools/eds/eds_checkpoint.py` and `tools/eds/eds_results.py`.
-Sockets mode additionally requires `ddikick.x`. MPI mode requires Slurm `srun`
-with PMIx and EDS tools supporting `--launcher-kind mpi` and `--require-complete`.
+Sockets mode additionally requires `ddikick.x`. MPI mode requires a Slurm
+allocation and a compatible launcher (`srun` with PMIx or native `mpirun`), plus
+EDS tools supporting `--launcher-kind mpi` and `--require-complete`.
 A stock GAMESS installation without these tools is insufficient.
 GAMESS, the EDS runtime and access to their installation are provided separately.
 
@@ -35,6 +36,41 @@ Results return in `<base>-qjob-<host>-<id>/`, including input, native log,
 Large binary work files remain in scratch. Failures return text results and
 retain scratch; `--clean-tmp false` requests retention after success as well.
 WCSS may remove scratch when the allocation ends.
+
+## Solvay: EDS sockets and MPI
+
+On **bohr, fermi, bose and ligol**, both EDS 2.9 executables are installed in
+the shared directory `/opt/gamess/Jul152024R2P1/`:
+
+| Executable | Backend | Selection |
+|---|---|---|
+| `gamess.eds.x` | EDS sockets/DDI | Default: `Gamess …` |
+| `gamess.eds-mpi.x` | EDS MPI/DDI | Explicit: `Gamess --ddi mpi -v eds-mpi …` |
+
+```bash
+# Default EDS sockets
+Gamess -c 4 -m 8 -t 24 input.inp
+
+# Explicit EDS MPI, using the same installation directory
+Gamess --ddi mpi -v eds-mpi -c 4 -m 8 -t 24 input.inp
+```
+
+**Sockets remains the default.** Choose MPI explicitly when it is needed;
+selecting `-v eds-mpi` does not replace the required `--ddi mpi` option.
+With `-c 4`, MPI reserves eight tasks (four compute processes and four data
+servers), while `-m 8` still means 8 GiB for the whole node.
+
+The site configuration in `/etc/qjob/gamess.conf` supplies the matching modules
+and native `mpirun` launcher: Intel MPI on bohr/fermi/bose, Open MPI on ligol.
+Users do not need to change the installation root or load a different MPI
+stack manually for these commands.
+
+Bose also retains `gamess.stock-mpi.x`, a separate stock GAMESS MPI build
+without EDS. It is selected with `--ddi mpi -v stock-mpi`; use `eds-mpi` for EDS.
+
+Both EDS variants were checked on all four hosts on 11 December 2026 using
+small RHF/MP2 and UHF/UMP2 EDS control calculations. These checks cover the
+tested inputs, not large-system performance or scaling.
 
 ## Backend and installation
 

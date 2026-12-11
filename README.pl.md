@@ -87,7 +87,7 @@ Każda instrukcja ma wersję angielską pod podstawową nazwą i polską z końc
 |---|---|
 | `Orca` | [ORCA, także macOS](README-ORCA.pl.md) |
 | `Gaussian` | [Gaussian](README-GAUSSIAN.pl.md) |
-| `Gamess` | [GAMESS US / EDS](README-GAMESS.pl.md) |
+| `Gamess` | [GAMESS US / EDS: domyślne sockets, opcjonalne MPI na Solvayu](README-GAMESS.pl.md) |
 | `Sapt` | [Delaware SAPT2020](README-SAPT.pl.md) |
 | `Gromacs` | [GROMACS](README-GROMACS.pl.md) |
 | `Turbomole` | [TURBOMOLE](README-TURBOMOLE.pl.md) |

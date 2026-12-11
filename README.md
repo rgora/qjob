@@ -87,7 +87,7 @@ counterpart. Language links are provided at the top of every guide.
 |---|---|
 | `Orca` | [ORCA, including macOS](README-ORCA.md) |
 | `Gaussian` | [Gaussian](README-GAUSSIAN.md) |
-| `Gamess` | [GAMESS US / EDS](README-GAMESS.md) |
+| `Gamess` | [GAMESS US / EDS: default sockets, optional MPI on Solvay](README-GAMESS.md) |
 | `Sapt` | [Delaware SAPT2020](README-SAPT.md) |
 | `Gromacs` | [GROMACS](README-GROMACS.md) |
 | `Turbomole` | [TURBOMOLE](README-TURBOMOLE.md) |
