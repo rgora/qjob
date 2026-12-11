@@ -10,9 +10,9 @@ To instrukcja korzystania z qjob, a nie gwarancja zasobów konkretnego grantu.
 ## Lem czy Bem2?
 
 Oba systemy są dostępne przez `ui.wcss.pl`, a wybiera je opcja `-p`.
-Większość profili aplikacji qjob dla WCSS wskazuje **Lem**; opublikowany profil
-GAMESS sockets/DDI wskazuje **Bem2**. Konfiguracja miejsca lub użytkownika może
-to zmienić. Nazwa klastra rozliczeniowego Slurma `bem2` może pojawiać się także
+Profile aplikacji qjob dla WCSS, także GAMESS, wskazują **Lem**.
+Konfiguracja miejsca lub użytkownika może to zmienić. GAMESS domyślnie używa
+sockets/DDI; MPI wybiera się jawnie dla dużych układów, rezerwując 2N zadań dla N procesów obliczeniowych. Nazwa klastra rozliczeniowego Slurma `bem2` może pojawiać się także
 przy zadaniach Lema; sprzęt identyfikuj po partycji i węźle.
 
 Lem jest zwykłym wyborem dla zadań wymagających dużo pamięci i lokalnego NVMe.

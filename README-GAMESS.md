@@ -2,10 +2,12 @@
 
 [English](README-GAMESS.md) | [Polski](README-GAMESS.pl.md)
 
-`Gamess` runs the single-node sockets/DDI adapter for GAMESS US with the EDS
-runtime tools. The default executable is `gamess.eds.x`. The installation must
-also provide `ddikick.x`, `gms-files.bash`, `auxdata/`,
+`Gamess` runs GAMESS US with the EDS runtime tools on one node, using either
+sockets/DDI or MPI/DDI. The default executable is `gamess.eds.x`. The installation must
+also provide `gms-files.bash`, `auxdata/`,
 `tools/eds/eds_checkpoint.py` and `tools/eds/eds_results.py`.
+Sockets mode additionally requires `ddikick.x`. MPI mode requires Slurm `srun`
+with PMIx and EDS tools supporting `--launcher-kind mpi` and `--require-complete`.
 A stock GAMESS installation without these tools is insufficient.
 GAMESS, the EDS runtime and access to their installation are provided separately.
 
@@ -16,8 +18,10 @@ Gamess -c 2 -m 4 --extbas custom-basis.lib calculation.inp
 Gamess --debug calculation.inp
 ```
 
-`-c` is the number of DDI compute processes; the single `ddikick.x` launcher
-starts GAMESS processes and data servers. BLAS uses one thread per process.
+`-c` is the number of DDI compute processes. Sockets mode uses `ddikick.x`;
+MPI mode reserves **2N Slurm tasks** for N compute processes and N data servers,
+and launches them through `srun --mpi=pmix`. Thus `-c 16` requests 32 tasks.
+Site CPU limits apply to the full 2N allocation. BLAS uses one thread per process.
 `-m` is total node memory in GiB. Input `MWORDS`, `MEMORY` and `MEMDDI` are not
 rewritten. A GAMESS word occupies eight bytes; `MWORDS`/`MEMORY` is per compute
 process and `MEMDDI` is the total DDI pool. Explicit input memory exceeding
@@ -32,13 +36,45 @@ Large binary work files remain in scratch. Failures return text results and
 retain scratch; `--clean-tmp false` requests retention after success as well.
 WCSS may remove scratch when the allocation ends.
 
-`-v NAME` selects `gamess.NAME.x`. Set `GAMESS_ROOT` in
+## Backend and installation
+
+**Sockets is the default** (`GAMESS_DDI=sockets`, executable `gamess.eds.x`).
+MPI is an explicit fallback for large systems: select it with `--ddi mpi` and
+choose the MPI executable with `-v`. It is single-node and requires a Slurm
+allocation, including when using `--local`.
+
+Two installation directories are not required. Compatible sockets and MPI
+builds can share `GAMESS_ROOT`, `gms-files.bash`, `auxdata/` and EDS tools,
+with distinct executable names. For example:
+
+```bash
+# Same installation: gamess.eds.x + ddikick.x, and gamess.eds-mpi.x
+Gamess -c 4 -m 8 input.inp
+Gamess --ddi mpi -v eds-mpi -c 16 -m 128 input.inp
+```
+
+Keep the compiler/runtime, auxiliary data and EDS tools compatible with both
+builds. MPI libraries must match the MPI executable. Renaming a binary does
+not change its DDI backend. `--gamess-root DIR` is still available when builds
+need different installation trees.
+
+Optional `--ddi auto` reads `GMS_DDI_COMM` from `install.info`, falling back to
+sockets if metadata is absent and rejecting unsupported values. One shared
+`install.info` cannot describe two differently built executables reliably;
+use explicit `--ddi mpi -v eds-mpi` for the shared-directory layout.
+
+`-v NAME` selects `gamess.NAME.x`, not the backend or MPI libraries.
+Set `GAMESS_ROOT` in
 `~/.config/qjob/gamess.conf` to select the installation. The public WCSS profile
 expects `$HOME/PD/opt/GAMESS/2024R2P1-EDS-2.9.0`, loads its configured GCC,
-ILP64 OpenBLAS and Python modules, and selects `bem2-cpu-short`.
+ILP64 OpenBLAS and Python modules, and selects `lem-cpu-short`.
 Override the path and grant for your own installation; do not copy another
 user's allocation. Confirm modules and libraries on your target partition.
-This published adapter uses sockets/DDI, not an MPI GAMESS launcher.
+For MPI, set `GAMESS_MODULES` to the compiler, MPI and library modules matching
+your GAMESS build. Selecting a different root does not select different modules.
+Reserve memory for both compute processes and data servers; `-m` remains the
+total node reservation. No site-specific MPI paths or personal grants are required
+in the public adapter.
 
 Save completed EDS configurations with `--checkpoint DIR`; resume with
 `--resume DIR`. Checkpoints reside in `DIR/<base>` and need persistent storage,
@@ -48,4 +84,7 @@ installation's `TEST_RESULTS_2.9.md` and `README_EDS_2.9.md`.
 
 Install the command from one checkout with
 `bash site/install-commands.sh --profile wcss Gamess`.
-`bash tests/test_gamess.sh` uses mocks; it does not replace a real installation test.
+`bash tests/test_gamess.sh` and `bash tests/test_gamess_mpi.sh` cover sockets and
+MPI using mocks. Set `GAMESS_TEST_TOOLS=/path/to/GAMESS/tools/eds` to exercise
+the installed Python tools with the mock launcher. These tests do not replace
+a real calculation on the target cluster.

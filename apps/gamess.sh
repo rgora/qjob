@@ -1,19 +1,22 @@
-# GAMESS US / EDS: one DDI launcher on one allocated node.
+# GAMESS US / EDS: sockets or MPI DDI on one allocated node.
 APP_SYNOPSIS='input.inp [input2.inp ...]'
 APP_TASKS=threads
 cores=4 memory=8 time_limit=24
 version=eds
 copy_back='%b-qjob-*'
 GAMESS_ROOT=${GAMESS_ROOT:-/opt/gamess/Jul152024R2P1}
+GAMESS_DDI=${GAMESS_DDI:-sockets}
 GAMESS_EXTBAS=''
 GAMESS_CHECKPOINT=''
 GAMESS_RESUME=0
 GAMESS_MODULES=${GAMESS_MODULES:-}
-APP_LONG='extbas:,checkpoint:,resume:'
-APP_VARS='GAMESS_ROOT GAMESS_EXTBAS GAMESS_CHECKPOINT GAMESS_RESUME GAMESS_MODULES'
+APP_LONG='extbas:,checkpoint:,resume:,ddi:,gamess-root:'
+APP_VARS='GAMESS_ROOT GAMESS_DDI GAMESS_EXTBAS GAMESS_CHECKPOINT GAMESS_RESUME GAMESS_MODULES'
 app_usage() {
     echo '  GAMESS US / EDS, one node. -c: DDI compute processes; -m: total node RAM in GB.' >&2
     echo '  -v eds (default): gamess.eds.x in GAMESS_ROOT; -v NAME: gamess.NAME.x.' >&2
+    echo '  --gamess-root DIR: select an installation; --ddi sockets|mpi|auto (default: sockets).' >&2
+    echo '  MPI reserves 2N tasks for N compute processes and N DDI data servers; requires srun/PMIx.' >&2
     echo '  Input $SYSTEM MWORDS/MEMORY and MEMDDI remain unchanged.' >&2
     echo '  Explicit input memory must fit in 80% of the RAM reserved by -m.' >&2
     echo '  --extbas FILE: stage and use an external basis file; -C stages other files.' >&2
@@ -24,6 +27,8 @@ app_usage() {
 }
 app_option() {
     case $1 in
+        --ddi) GAMESS_DDI=$2; APP_SHIFT=2 ;;
+        --gamess-root) GAMESS_ROOT=$2; APP_SHIFT=2 ;;
         --extbas) GAMESS_EXTBAS=$2; APP_SHIFT=2 ;;
         --checkpoint) GAMESS_CHECKPOINT=$2; APP_SHIFT=2 ;;
         --resume) GAMESS_CHECKPOINT=$2; GAMESS_RESUME=1; APP_SHIFT=2 ;;
@@ -31,12 +36,29 @@ app_option() {
     esac
 }
 app_setup() {
-    (( nodes == 1 )) || die 'this GAMESS sockets adapter supports one node'
+    local detected
+    (( nodes == 1 )) || die 'this GAMESS adapter supports one node'
     [[ $version =~ ^[[:alnum:]][[:alnum:]_.-]*$ ]] || die 'invalid GAMESS executable version'
     [[ -d $GAMESS_ROOT ]] || die "GAMESS_ROOT does not exist: $GAMESS_ROOT"
     GAMESS_ROOT=$(realpath -- "$GAMESS_ROOT") || die "invalid GAMESS_ROOT"
-    [[ -x $GAMESS_ROOT/gamess.$version.x && -x $GAMESS_ROOT/ddikick.x && -r $GAMESS_ROOT/gms-files.bash ]] \
-        || die "GAMESS executable, DDI launcher or gms-files.bash is missing in $GAMESS_ROOT"
+    if [[ $GAMESS_DDI == auto ]]; then
+        GAMESS_DDI=sockets
+        if [[ -r $GAMESS_ROOT/install.info ]]; then
+            detected=$(awk '$1 == "setenv" && $2 == "GMS_DDI_COMM" {print $3; exit}' "$GAMESS_ROOT/install.info")
+            case $detected in
+                mpi|sockets) GAMESS_DDI=$detected ;;
+                '') : ;;
+                *) die "unsupported DDI backend $detected; select a sockets or MPI installation" ;;
+            esac
+        fi
+    fi
+    case $GAMESS_DDI in
+        sockets) [[ -x $GAMESS_ROOT/ddikick.x ]] || die 'GAMESS ddikick.x is missing' ;;
+        mpi) APP_TASKS=mpi; APP_TASKS_PER_NODE=$((2*cores)) ;;
+        *) die '--ddi must be auto, sockets or mpi' ;;
+    esac
+    [[ -x $GAMESS_ROOT/gamess.$version.x && -r $GAMESS_ROOT/gms-files.bash ]] \
+        || die "GAMESS executable or gms-files.bash is missing in $GAMESS_ROOT"
     [[ -s $GAMESS_ROOT/auxdata/ericfmt.dat ]] || die "GAMESS ERIC integral data are missing"
     [[ -r $GAMESS_ROOT/tools/eds/eds_checkpoint.py && -r $GAMESS_ROOT/tools/eds/eds_results.py ]] || die 'GAMESS EDS runtime tools are missing'
     if [[ -n $GAMESS_CHECKPOINT ]]; then
@@ -48,7 +70,7 @@ app_setup() {
     fi
 }
 app_prepare() {
-    [[ $input =~ ^[[:alnum:]_][[:alnum:]_.-]*\.inp$ ]] || die 'use an .inp filename without spaces or shell metacharacters'
+    [[ $input =~ ^[[:alnum:]_][[:alnum:]_.+-]*\.inp$ ]] || die 'use an .inp filename without spaces or shell metacharacters'
     python3 - "$input" "$cores" "$memory" <<'PY'
 from pathlib import Path
 import re, sys
@@ -65,7 +87,7 @@ PY
 }
 app_run() {
     local result_name result_dir work_dir f rc
-    local -a statuses=() launch=() aux=() modules=()
+    local -a statuses=() launch=() aux=() modules=() command=()
     if [[ -n $GAMESS_MODULES ]]; then
         read -r -a modules <<< "$GAMESS_MODULES"
         module load "${modules[@]}" || return 1
@@ -98,9 +120,20 @@ app_run() {
     qjob_msg "-- GAMESS $version: $cores DDI compute processes on one node"
     qjob_msg "   live log: $result_dir/$base.log"
     qjob_msg "   results: $SLURM_SUBMIT_DIR/$result_name/"
+    if [[ $GAMESS_DDI == mpi ]]; then
+        command -v srun >/dev/null || { qjob_msg 'MPI GAMESS requires srun/PMIx in a Slurm allocation'; return 1; }
+        [[ -n ${SLURM_JOB_ID:-} ]] || { qjob_msg 'MPI GAMESS requires a Slurm allocation'; return 1; }
+        qjob_msg "   MPI tasks: $((2*cores)) ($cores compute + $cores data servers)"
+        command=("$(command -v srun)" --exclusive --exact --mpi=pmix --ntasks="$((2*cores))" --cpus-per-task=1
+            --gres=none --cpu-bind=cores "$GMSPATH/gamess.$version.x" "$JOB" -scr "$SCR")
+    else
+        command=("$GMSPATH/ddikick.x" "$GMSPATH/gamess.$version.x" "$JOB"
+            -ddi 1 "$cores" "$(hostname):cpus=$cores" -scr "$SCR")
+    fi
     launch=(python3 "$GMSPATH/tools/eds/eds_checkpoint.py"
         --input "$result_dir/$input" --executable "$GMSPATH/gamess.$version.x"
         --processes "$cores" --metadata "$result_dir/run.json")
+    [[ $GAMESS_DDI != mpi ]] || launch+=(--launcher-kind mpi)
     if [[ -n $GAMESS_CHECKPOINT ]]; then
         launch+=(--directory "$GAMESS_CHECKPOINT/$base")
         (( GAMESS_RESUME == 0 )) || launch+=(--resume)
@@ -109,16 +142,17 @@ app_run() {
         [[ $f == "$result_dir/$input" ]] || aux+=(--auxiliary "$f")
     done < <(find "$result_dir" -type f -print0)
     "${launch[@]}" --aux-root "$result_dir" "${aux[@]}" -- \
-        "$GMSPATH/ddikick.x" "$GMSPATH/gamess.$version.x" "$JOB" \
-        -ddi 1 "$cores" "$(hostname):cpus=$cores" -scr "$SCR" \
+        "${command[@]}" \
         < /dev/null 2> "$result_dir/stderr.log" | tee "$result_dir/$base.log"
     statuses=("${PIPESTATUS[@]}")
+    local -a complete=()
+    [[ $GAMESS_DDI != mpi ]] || complete+=(--require-complete)
     python3 "$GMSPATH/tools/eds/eds_results.py" "$result_dir/$base.log" \
-        -o "$result_dir/results.json" || return 1
+        "${complete[@]}" -o "$result_dir/results.json" || return 1
     (( statuses[0] == 0 )) || return "${statuses[0]}"
     (( statuses[1] == 0 )) || return "${statuses[1]}"
     if ! grep -qE '^[[:space:]]*EXECUTION OF GAMESS TERMINATED NORMALLY' "$result_dir/$base.log" \
-       || ! grep -q 'ddikick.x: exited gracefully' "$result_dir/$base.log" \
+       || { [[ $GAMESS_DDI == sockets ]] && ! grep -q 'ddikick.x: exited gracefully' "$result_dir/$base.log"; } \
        || grep -qE '^[[:space:]]*EXECUTION OF GAMESS TERMINATED -ABNORMALLY-|ddikick.x: Execution terminated due to error' "$result_dir/$base.log"; then
         qjob_msg 'GAMESS/DDI did not report successful completion; retaining scratch'
         return 1

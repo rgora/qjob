@@ -10,8 +10,9 @@ not a statement of entitlement for an individual allocation.
 ## Lem or Bem2?
 
 Both are reachable through `ui.wcss.pl` and selected with `-p`.
-Most qjob WCSS application profiles select **Lem**; the published sockets/DDI
-GAMESS profile selects **Bem2**. Site/user configuration can override them.
+The qjob WCSS application profiles, including GAMESS, select **Lem**.
+Site/user configuration can override them. GAMESS defaults to sockets/DDI;
+MPI is selected explicitly for large systems and reserves 2N tasks for N compute processes.
 The Slurm accounting cluster name `bem2` can appear for Lem jobs too;
 identify the hardware through the partition and node, not that label alone.
 

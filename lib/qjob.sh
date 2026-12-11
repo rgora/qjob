@@ -42,6 +42,7 @@ QJOB_DISPATCH_HOST=""
 APP_SYNOPSIS="input [input2 ...]"
 APP_INPUT=file         # file: one job per input file (run in its directory)
                        # args: one job, positional arguments = command (Turbomole)
+APP_TASKS_PER_NODE=""  # optional MPI rank count when different from --cores
 APP_TASKS=mpi          # mpi: --ntasks-per-node=cores;  threads: --cpus-per-task=cores
 APP_SHORT="" APP_LONG="" APP_VARS="" APP_FUNCS=""
 app_usage()   { :; }
@@ -176,12 +177,19 @@ for v in nodes cores memory; do
     [[ ${!v} =~ ^[1-9][0-9]*$ ]] || die "--$v must be a positive integer (got '${!v}')"
 done
 app_setup
+allocated_cores=$cores
+if [[ -n $APP_TASKS_PER_NODE ]]; then
+    [[ $APP_TASKS == mpi && $APP_TASKS_PER_NODE =~ ^[1-9][0-9]*$ ]] || die 'invalid application MPI task count'
+    allocated_cores=$APP_TASKS_PER_NODE
+fi
 (( ! run_local || nodes == 1 )) || die "--local runs on one machine only"
 for v in NODES CORES MEMORY; do
     limit_var=QJOB_MAX_$v
     [[ ${!limit_var} =~ ^[0-9]+$ ]] || die "invalid site limit $limit_var"
     resource=$(printf '%s' "$v" | tr '[:upper:]' '[:lower:]')
-    (( ${!limit_var} == 0 || ${!resource} <= ${!limit_var} )) \
+    requested=${!resource}
+    [[ $v != CORES ]] || requested=$allocated_cores
+    (( ${!limit_var} == 0 || requested <= ${!limit_var} )) \
         || die "--$resource exceeds the site limit (${!limit_var})"
 done
 if [[ $time_limit =~ ^[0-9]+$ ]]; then wall="$time_limit:00:00"; else wall=$time_limit; fi
@@ -197,7 +205,7 @@ gres_all=""
 gres_all=${gres_all}${gres:+${gres_all:+,}$gres}
 
 # ------------------------------------------------------------ job script
-QJOB_VARS="QJOB_APP QJOB_CMD jobname input base nodes cores memory version copy copy_back clean_tmp run_local"
+QJOB_VARS="QJOB_APP QJOB_CMD jobname input base nodes cores allocated_cores memory version copy copy_back clean_tmp run_local"
 QJOB_VARS+=" QJOB_SCRATCH_ROOT QJOB_MODULEPATH QJOB_MODULE_INIT"
 
 make_script() {
@@ -209,7 +217,7 @@ make_script() {
     echo "#SBATCH -N $nodes"
     [ -z "$QJOB_SLURM_HINT" ] || echo "#SBATCH --hint=$QJOB_SLURM_HINT"
     if [ "$APP_TASKS" = mpi ]; then
-        echo "#SBATCH --ntasks-per-node=$cores"
+        echo "#SBATCH --ntasks-per-node=${APP_TASKS_PER_NODE:-$cores}"
     else
         echo "#SBATCH --ntasks-per-node=1"
         echo "#SBATCH --cpus-per-task=$cores"
@@ -265,7 +273,7 @@ submit() {             # uses $input, $base, cwd
     else
         command -v sbatch >/dev/null 2>&1 \
             || { warn "sbatch not found; use --local or QJOB_PROFILE=local"; return 1; }
-        printf '%s\n' "${blu}$jobname${end}  $partition  ${nodes}x${cores} cores  ${memory} GB  ${wall}  ${gres_all}" >&2
+        printf '%s\n' "${blu}$jobname${end}  $partition  ${nodes}x${allocated_cores} cores  ${memory} GB  ${wall}  ${gres_all}" >&2
         printf '%s\n' "$script" | sbatch
     fi
 }

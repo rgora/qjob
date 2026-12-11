@@ -56,7 +56,7 @@ qjob_main() {
     local t0=$SECONDS status pid dt
     qjob_msg "== $jobname   id $QJOB_ID   $(date)"
     qjob_msg "   host      $(hostname -s)   nodes: ${SLURM_JOB_NODELIST:-local}"
-    qjob_msg "   resources $nodes node(s) x $cores cores, $memory GB"
+    qjob_msg "   resources $nodes node(s) x ${allocated_cores:-$cores} cores, $memory GB"
     qjob_msg "   workdir   $SLURM_SUBMIT_DIR"
     qjob_msg "   TMPDIR    $TMPDIR"
     cd "$SLURM_SUBMIT_DIR" || exit 1
