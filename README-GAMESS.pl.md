@@ -19,7 +19,7 @@ Gamess --debug calculation.inp
 
 `-c` określa procesy obliczeniowe DDI. Wariant sockets używa `ddikick.x`,
 a MPI rezerwuje **2N zadań Slurma** dla N procesów obliczeniowych i N serwerów
-danych, uruchamianych przez `srun --mpi=pmix`. Dla `-c 16` są to 32 zadania.
+danych, domyślnie uruchamianych przez `srun --mpi=pmix`. Dla `-c 16` są to 32 zadania.
 Limity CPU miejsca dotyczą całej rezerwacji 2N. BLAS używa jednego wątku na proces.
 `-m` jest łączną pamięcią węzła w GiB. Adapter nie zmienia `MWORDS`, `MEMORY`
 ani `MEMDDI`. Słowo GAMESS zajmuje osiem bajtów; `MWORDS`/`MEMORY` przypada na
@@ -56,6 +56,13 @@ Kompilator, biblioteki uruchomieniowe, dane pomocnicze i narzędzia EDS muszą
 być zgodne z obiema kompilacjami. Biblioteki MPI muszą odpowiadać programowi MPI.
 Zmiana nazwy programu nie zmienia jego backendu DDI. `--gamess-root DIR` nadal
 pozwala używać osobnych katalogów, gdy wymagają tego instalacje.
+
+`GAMESS_MPI_LAUNCHER=srun` wybiera domyślne Slurm/PMIx.
+`GAMESS_MPI_LAUNCHER=mpirun` pozwala użyć zgodnego natywnego launchera
+obsługującego Slurma, np. Intel MPI. Właściwe moduły wybiera `GAMESS_MODULES`;
+uwzględnij też wymagane przez centrum zmienne środowiska MPI. Oba tryby zachowują
+rezerwację 2N w Slurmie. Zwykła kompilacja GAMESS MPI powinna mieć odrębną nazwę,
+np. `gamess.stock-mpi.x`; narzędzia EDS nie dodają metod EDS do tego programu.
 
 Opcjonalne `--ddi auto` czyta `GMS_DDI_COMM` z `install.info`; brak metadanych
 oznacza sockets, a nieobsługiwana wartość jest odrzucana. Jeden `install.info`

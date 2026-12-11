@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-unset BASH_ENV QJOB_PROFILE GAMESS_DDI
+unset BASH_ENV QJOB_PROFILE GAMESS_DDI GAMESS_MPI_LAUNCHER
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 test_dir=$(mktemp -d)
 trap 'rm -rf -- "$test_dir"' EXIT
@@ -33,7 +33,8 @@ if grep -q incomplete "$INPUT"; then exit 0; fi
 echo ' EXECUTION OF GAMESS TERMINATED NORMALLY'
 if grep -q failure "$INPUT"; then exit 7; fi
 MOCK
-chmod +x "$test_dir/mock-bin/srun"
+cp "$test_dir/mock-bin/srun" "$test_dir/mock-bin/mpirun"
+chmod +x "$test_dir/mock-bin/srun" "$test_dir/mock-bin/mpirun"
 export PATH="$test_dir/mock-bin:$PATH"
 if [[ -n ${GAMESS_TEST_TOOLS:-} ]]; then
  cp "$GAMESS_TEST_TOOLS/eds_checkpoint.py" "$GAMESS_TEST_TOOLS/eds_results.py" "$GAMESS_ROOT/tools/eds/"
@@ -89,6 +90,12 @@ for kind in incomplete failure; do
  if "$root/bin/Gamess" --local --ddi mpi -v eds-mpi -c 2 -m 2 "$kind.inp" > "$kind.out" 2> "$kind.err"; then echo "Expected MPI failure: $kind"; exit 1; fi
  [[ -d $(cat "$QJOB_TEST_DIR/scratch-path") ]]
 done
+# Native MPI launchers use the same 2N allocation and completion checks.
+GAMESS_MPI_LAUNCHER=mpirun "$root/bin/Gamess" --local --ddi mpi -v eds-mpi -c 2 -m 2 water.inp >native.out 2>native.err
+grep -qx -- '-np' "$QJOB_TEST_DIR/mpi-args"
+grep -qx -- '4' "$QJOB_TEST_DIR/mpi-args"
+grep -qx -- "$GAMESS_ROOT/gamess.eds-mpi.x" "$QJOB_TEST_DIR/mpi-args"
+if GAMESS_MPI_LAUNCHER=invalid "$root/bin/Gamess" --debug --ddi mpi -c 2 -m 2 water.inp >/dev/null 2>&1; then echo 'Expected invalid MPI launcher rejection'; exit 1; fi
 unset SLURM_JOB_ID
 if "$root/bin/Gamess" --local --ddi mpi -v eds-mpi -c 2 -m 2 water.inp >no-allocation.out 2>&1; then echo 'Expected missing-allocation rejection'; exit 1; fi
 printf 'setenv GMS_DDI_COMM mixed\n' > "$GAMESS_ROOT/install.info"

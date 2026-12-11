@@ -6,17 +6,19 @@ version=eds
 copy_back='%b-qjob-*'
 GAMESS_ROOT=${GAMESS_ROOT:-/opt/gamess/Jul152024R2P1}
 GAMESS_DDI=${GAMESS_DDI:-sockets}
+GAMESS_MPI_LAUNCHER=${GAMESS_MPI_LAUNCHER:-srun}
 GAMESS_EXTBAS=''
 GAMESS_CHECKPOINT=''
 GAMESS_RESUME=0
 GAMESS_MODULES=${GAMESS_MODULES:-}
 APP_LONG='extbas:,checkpoint:,resume:,ddi:,gamess-root:'
-APP_VARS='GAMESS_ROOT GAMESS_DDI GAMESS_EXTBAS GAMESS_CHECKPOINT GAMESS_RESUME GAMESS_MODULES'
+APP_VARS='GAMESS_ROOT GAMESS_DDI GAMESS_MPI_LAUNCHER GAMESS_EXTBAS GAMESS_CHECKPOINT GAMESS_RESUME GAMESS_MODULES'
 app_usage() {
     echo '  GAMESS US / EDS, one node. -c: DDI compute processes; -m: total node RAM in GB.' >&2
     echo '  -v eds (default): gamess.eds.x in GAMESS_ROOT; -v NAME: gamess.NAME.x.' >&2
     echo '  --gamess-root DIR: select an installation; --ddi sockets|mpi|auto (default: sockets).' >&2
-    echo '  MPI reserves 2N tasks for N compute processes and N DDI data servers; requires srun/PMIx.' >&2
+    echo '  MPI reserves 2N tasks for N compute processes and N DDI data servers.'
+    echo '  GAMESS_MPI_LAUNCHER=srun (default, PMIx) or mpirun (native MPI launcher).' >&2
     echo '  Input $SYSTEM MWORDS/MEMORY and MEMDDI remain unchanged.' >&2
     echo '  Explicit input memory must fit in 80% of the RAM reserved by -m.' >&2
     echo '  --extbas FILE: stage and use an external basis file; -C stages other files.' >&2
@@ -54,7 +56,9 @@ app_setup() {
     fi
     case $GAMESS_DDI in
         sockets) [[ -x $GAMESS_ROOT/ddikick.x ]] || die 'GAMESS ddikick.x is missing' ;;
-        mpi) APP_TASKS=mpi; APP_TASKS_PER_NODE=$((2*cores)) ;;
+        mpi)
+            [[ $GAMESS_MPI_LAUNCHER == srun || $GAMESS_MPI_LAUNCHER == mpirun ]] || die 'GAMESS_MPI_LAUNCHER must be srun or mpirun'
+            APP_TASKS=mpi; APP_TASKS_PER_NODE=$((2*cores)) ;;
         *) die '--ddi must be auto, sockets or mpi' ;;
     esac
     [[ -x $GAMESS_ROOT/gamess.$version.x && -r $GAMESS_ROOT/gms-files.bash ]] \
@@ -121,11 +125,16 @@ app_run() {
     qjob_msg "   live log: $result_dir/$base.log"
     qjob_msg "   results: $SLURM_SUBMIT_DIR/$result_name/"
     if [[ $GAMESS_DDI == mpi ]]; then
-        command -v srun >/dev/null || { qjob_msg 'MPI GAMESS requires srun/PMIx in a Slurm allocation'; return 1; }
+        command -v "$GAMESS_MPI_LAUNCHER" >/dev/null || { qjob_msg "MPI launcher not found: $GAMESS_MPI_LAUNCHER"; return 1; }
         [[ -n ${SLURM_JOB_ID:-} ]] || { qjob_msg 'MPI GAMESS requires a Slurm allocation'; return 1; }
         qjob_msg "   MPI tasks: $((2*cores)) ($cores compute + $cores data servers)"
-        command=("$(command -v srun)" --exclusive --exact --mpi=pmix --ntasks="$((2*cores))" --cpus-per-task=1
-            --gres=none --cpu-bind=cores "$GMSPATH/gamess.$version.x" "$JOB" -scr "$SCR")
+        if [[ $GAMESS_MPI_LAUNCHER == srun ]]; then
+            command=("$(command -v srun)" --exclusive --exact --mpi=pmix --ntasks="$((2*cores))" --cpus-per-task=1
+                --gres=none --cpu-bind=cores "$GMSPATH/gamess.$version.x" "$JOB" -scr "$SCR")
+        else
+            # The selected MPI installation supplies its own Slurm-aware launcher.
+            command=("$(command -v mpirun)" -np "$((2*cores))" "$GMSPATH/gamess.$version.x" "$JOB" -scr "$SCR")
+        fi
     else
         command=("$GMSPATH/ddikick.x" "$GMSPATH/gamess.$version.x" "$JOB"
             -ddi 1 "$cores" "$(hostname):cpus=$cores" -scr "$SCR")

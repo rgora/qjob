@@ -1,5 +1,6 @@
 # Copy to /etc/qjob/gamess.conf; install GAMESS and the EDS runtime tools separately.
 GAMESS_ROOT=/opt/gamess/Jul152024R2P1
+GAMESS_MPI_LAUNCHER=srun  # Or mpirun for a compatible native MPI launcher.
 GAMESS_DDI=sockets  # MPI is opt-in: --ddi mpi -v eds-mpi with gamess.eds-mpi.x.
 # MPI builds require matching compiler/MPI/library modules, e.g. set GAMESS_MODULES.
 # Version eds selects gamess.eds.x.

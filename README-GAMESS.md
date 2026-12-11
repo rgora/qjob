@@ -20,7 +20,7 @@ Gamess --debug calculation.inp
 
 `-c` is the number of DDI compute processes. Sockets mode uses `ddikick.x`;
 MPI mode reserves **2N Slurm tasks** for N compute processes and N data servers,
-and launches them through `srun --mpi=pmix`. Thus `-c 16` requests 32 tasks.
+and launches them through `srun --mpi=pmix` by default. Thus `-c 16` requests 32 tasks.
 Site CPU limits apply to the full 2N allocation. BLAS uses one thread per process.
 `-m` is total node memory in GiB. Input `MWORDS`, `MEMORY` and `MEMDDI` are not
 rewritten. A GAMESS word occupies eight bytes; `MWORDS`/`MEMORY` is per compute
@@ -57,6 +57,13 @@ Keep the compiler/runtime, auxiliary data and EDS tools compatible with both
 builds. MPI libraries must match the MPI executable. Renaming a binary does
 not change its DDI backend. `--gamess-root DIR` is still available when builds
 need different installation trees.
+
+`GAMESS_MPI_LAUNCHER=srun` selects Slurm/PMIx (default).
+Set `GAMESS_MPI_LAUNCHER=mpirun` for a compatible Slurm-aware native launcher,
+for example Intel MPI. Load matching modules through `GAMESS_MODULES` and apply
+any site-required MPI environment settings. Both modes retain the 2N Slurm
+allocation. A stock GAMESS MPI build must use a distinct name (for example
+`gamess.stock-mpi.x`); the EDS runtime tools do not add EDS methods to that binary.
 
 Optional `--ddi auto` reads `GMS_DDI_COMM` from `install.info`, falling back to
 sockets if metadata is absent and rejecting unsupported values. One shared
