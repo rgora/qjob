@@ -25,6 +25,7 @@ cat > "$test_dir/fastdf/bin/sapt-fastdf" <<'MOCK'
 [[ $TMPDIR == "$PWD" && $OMP_THREAD_LIMIT == 2 && $OPENBLAS_NUM_THREADS == 1 ]] || exit 13
 printf '%s\n' "$PWD" > "$QJOB_TEST_DIR/result-path"
 printf binary > intermediates.data
+printf orca > "${1}_hf_MA.out"
 [[ $1 != failed ]] || exit 7
 [[ $1 != incomplete ]] || exit 0
 printf '\nSAPT-fastdf program.\nTOTAL TIME: 1 second\n'
@@ -39,13 +40,16 @@ bash -n job.sh
 grep -q '^#SBATCH --cpus-per-task=2$' job.sh
 "$root/bin/Sapt" --local -c 2 -C aux.gbs good.sapt > out.log 2>err.log
 result=$(find . -maxdepth 1 -type d -name 'good-qjob-*' | head -1)
-[[ -f $result/good.sapt && -f $result/intermediates.data && -f $result/stdout.log ]]
+[[ -f $result/good.sapt && -f $result/good_hf_MA.out && -f $result/stdout.log && ! -e $result/intermediates.data ]]
+[[ $(cat "$test_dir/result-path") == */good-work-* ]]
 grep -q 'load ORCA/test' "$test_dir/module.loaded"
 [[ ! -d $(cat "$test_dir/result-path") ]]
 grep -q "SAPT backend: orca" err.log
 for name in failed incomplete subprocess; do
  if "$root/bin/Sapt" --local --backend orca -c 2 -C aux.gbs "$name.sapt" > out.log 2>err.log; then exit 1; fi
- [[ -d $(cat "$test_dir/result-path") ]]
+ [[ -f $(cat "$test_dir/result-path")/intermediates.data ]]
+ result=$(find . -maxdepth 1 -type d -name "$name-qjob-*" | head -1)
+ [[ -f $result/stdout.log && ! -e $result/intermediates.data ]]
 done
 for args in 'goodP.data' '--backend bad good.sapt' '--backend orca --sapt-mode scfcp good.sapt' '--backend orca goodP.data' '--backend native good.sapt'; do
  if "$root/bin/Sapt" --debug $args > /dev/null 2>&1; then exit 1; fi

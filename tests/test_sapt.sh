@@ -22,6 +22,7 @@ cat > "$test_dir/sapt/bin/SAPT" <<'MOCK'
 [[ $2 == scfcp && $3 == "$PWD" && $TMPDIR == "$PWD" && $OMP_NUM_THREADS == 2 && $OPENBLAS_NUM_THREADS == 1 ]] || exit 13
 printf '%s\n' "$PWD" > "$QJOB_TEST_DIR/result-path"
 printf result > amplitudes.data
+printf out > "${1}.out"
 printf hidden > .native-state
 [[ $1 != failure ]] || exit 7
 [[ $1 != incomplete ]] || exit 0
@@ -39,14 +40,16 @@ bash -n job.sh
 grep -q '^#SBATCH --cpus-per-task=2$' job.sh
 "$root/bin/Sapt" --backend native --local -c 2 -C extra.basis goodP.data > out.log 2> err.log
 result=$(find . -maxdepth 1 -type d -name 'good-qjob-*' | head -1)
-[[ -f $result/amplitudes.data && -f $result/.native-state && -f $result/goodP.data ]]
+[[ -f $result/good.out && -f $result/goodP.data && ! -e $result/amplitudes.data && ! -e $result/.native-state ]]
+[[ $(cat "$test_dir/result-path") == */good-work-* ]]
 grep -q 'Summary Table' "$result/stdout.log"
 [[ ! -d $(cat "$test_dir/result-path") ]]
 for name in failure incomplete subprocess; do
     if "$root/bin/Sapt" --backend native --local -c 2 -C extra.basis "${name}P.data" > out.log 2> err.log; then exit 1; fi
     [[ -d $(cat "$test_dir/result-path") ]]
     result=$(find . -maxdepth 1 -type d -name "$name-qjob-*" | head -1)
-    [[ -f $result/stdout.log && -f $result/stderr.log ]]
+    [[ -f $result/stdout.log && -f $result/stderr.log && ! -e $result/amplitudes.data ]]
+    [[ -f $(cat "$test_dir/result-path")/amplitudes.data ]]
 done
 if "$root/bin/Sapt" --backend native --debug -n 2 goodP.data >/dev/null 2>&1; then exit 1; fi
 if "$root/bin/Sapt" --backend native --debug --sapt-mode invalid goodP.data >/dev/null 2>&1; then exit 1; fi
