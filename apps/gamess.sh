@@ -150,16 +150,26 @@ app_run() {
     while IFS= read -r -d '' f; do
         [[ $f == "$result_dir/$input" ]] || aux+=(--auxiliary "$f")
     done < <(find "$result_dir" -type f -print0)
-    "${launch[@]}" --aux-root "$result_dir" "${aux[@]}" -- \
-        "${command[@]}" \
-        < /dev/null 2> "$result_dir/stderr.log" | tee "$result_dir/$base.log"
-    statuses=("${PIPESTATUS[@]}")
+    # As in orca.sh: the full log is written in TMPDIR (no quota) and echoed to
+    # slurm-*.out; a write error there (e.g. /lustre quota exceeded) only warns.
+    if tee --help 2>&1 | grep -q -- --output-error; then
+        "${launch[@]}" --aux-root "$result_dir" "${aux[@]}" -- \
+            "${command[@]}" \
+            < /dev/null 2> "$result_dir/stderr.log" | tee --output-error=warn "$result_dir/$base.log"
+        statuses=("${PIPESTATUS[@]}")
+    else
+        # BSD tee cannot guarantee the scratch copy after a destination error.
+        "${launch[@]}" --aux-root "$result_dir" "${aux[@]}" -- \
+            "${command[@]}" \
+            < /dev/null 2> "$result_dir/stderr.log" > "$result_dir/$base.log"
+        statuses=("${PIPESTATUS[0]}" 0)
+    fi
     local -a complete=()
     [[ $GAMESS_DDI != mpi ]] || complete+=(--require-complete)
     python3 "$GMSPATH/tools/eds/eds_results.py" "$result_dir/$base.log" \
         "${complete[@]}" -o "$result_dir/results.json" || return 1
     (( statuses[0] == 0 )) || return "${statuses[0]}"
-    (( statuses[1] == 0 )) || return "${statuses[1]}"
+    (( statuses[1] == 0 )) || qjob_msg 'WARNING: could not echo the whole GAMESS log to the job output; the full log is in the results directory'
     if ! grep -qE '^[[:space:]]*EXECUTION OF GAMESS TERMINATED NORMALLY' "$result_dir/$base.log" \
        || { [[ $GAMESS_DDI == sockets ]] && ! grep -q 'ddikick.x: exited gracefully' "$result_dir/$base.log"; } \
        || grep -qE '^[[:space:]]*EXECUTION OF GAMESS TERMINATED -ABNORMALLY-|ddikick.x: Execution terminated due to error' "$result_dir/$base.log"; then

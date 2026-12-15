@@ -70,6 +70,13 @@ grep -q '^#SBATCH --ntasks-per-node=1$' job.sh
 result=$(find . -maxdepth 1 -type d -name 'water-qjob-*' | head -1)
 [[ $(cat "$result/water.dat") == punch && -s $result/water.log && -s $result/run.json && -s $result/results.json ]]
 grep -qx 2 "$QJOB_TEST_DIR/args"
+# Job output on a full filesystem (e.g. quota on slurm-*.out): the log in scratch stays
+# complete, a warning is printed and the GAMESS status decides the job status (as in orca.sh).
+printf ' $SYSTEM MWORDS=10 MEMDDI=10 $END\n' > full.inp
+"$root/bin/Gamess" --local -c 2 -m 2 full.inp >/dev/full 2>full.err
+result=$(find . -maxdepth 1 -type d -name 'full-qjob-*' | head -1)
+grep -q 'TERMINATED NORMALLY' "$result/full.log"
+grep -q 'could not echo the whole GAMESS log' full.err
 printf auxiliary > aux.inp
 printf coords > geometry.xyz
 printf restart > aux.F10
