@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Run edslib Python, Psithon or .psi4mol input with allocation-bound resources.
+# Usage: EDSLIB_ENV=/path/to/env.sh edslib-run INPUT THREADS MEMORY_BYTES
+set -uo pipefail
+
+input_file=$1
+input_name=${input_file%.*}
+ext=${input_file##*.}
+nthreads=${2:-${SLURM_CPUS_PER_TASK:-${SLURM_CPUS_ON_NODE:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}}}
+if [ -n "${3:-}" ]; then mem=$3
+elif [ -n "${SLURM_MEM_PER_NODE:-}" ]; then mem=$(( SLURM_MEM_PER_NODE * 1024 * 1024 * 9 / 10 ))
+else mem=$(( 4 * 1024 * 1024 * 1024 )); fi
+
+mem=$(( mem / 1048576 * 1048576 ))      # whole MiB, so that every way of passing it gives the same value
+
+env_file=${EDSLIB_ENV:?EDSLIB_ENV must point to the versioned env.sh}
+[ -f "$env_file" ] || { echo "Missing $env_file" >&2; exit 1; }
+set +u
+source "$env_file" || exit 1
+set -u
+python -c 'import psi4, edslib; print("edslib", edslib.__version__, "Psi4", psi4.__version__)' || exit 1
+
+# Threading: psi4 sets OpenMP threads (omp_set_num_threads); OpenBLAS (OpenMP variant) and Eigen
+# follow it, so BLAS calls run on the allocated threads.
+export OMP_NUM_THREADS=$nthreads
+unset OPENBLAS_NUM_THREADS MKL_NUM_THREADS GOTO_NUM_THREADS
+export PSI_SCRATCH=${TMPDIR:-${PSI_SCRATCH:-/tmp}}
+
+# sitecustomize.py is imported by Python at start-up, i.e. before the input file runs
+site=$(mktemp -d "${PSI_SCRATCH}/edslib_site.XXXXXX")
+trap 'rm -rf "$site"' EXIT
+cat > "$site/sitecustomize.py" <<'PYEOF'
+import os, sys
+try:
+    import psi4
+    import edslib
+    _n = int(os.environ["EDSLIB_NTHREADS"])
+    _m = int(os.environ["EDSLIB_MEMORY"])
+    psi4.core.set_num_threads(_n, quiet=True)
+    psi4.core.set_memory_bytes(_m, quiet=True)
+    if os.environ.get("EDSLIB_HONOR_INPUT", "0") != "1":
+        _orig_set_memory = psi4.driver.p4util.util.set_memory
+        def _note(what):
+            sys.stderr.write("edslib-run: ignoring %s from the input; using %d threads, %d MiB\n"
+                             % (what, _n, _m // 2**20))
+        def _threads(n, quiet=False):
+            if int(n) != _n:
+                _note("set_num_threads(%s)" % n)
+        def _mem_py(inputval, execute=True, quiet=False):
+            if not execute:                      # unit conversion only
+                return _orig_set_memory(inputval, execute=False)
+            if _orig_set_memory(inputval, execute=False) != _m:
+                _note("set_memory(%r)" % (inputval,))
+            return _m
+        def _mem_bytes(b, quiet=False):
+            if int(b) != _m:
+                _note("memory %d MiB" % (int(b) // 2**20))
+        psi4.core.set_num_threads = _threads
+        psi4.core.set_memory_bytes = _mem_bytes
+        psi4.set_num_threads = _threads
+        for _mod in (psi4, psi4.driver, psi4.driver.p4util, psi4.driver.p4util.util):
+            if hasattr(_mod, "set_memory"):
+                _mod.set_memory = _mem_py
+except Exception as e:
+    sys.stderr.write("edslib-run: resource setup failed: %r\n" % (e,))
+    os._exit(1)
+PYEOF
+export PYTHONPATH="$site${PYTHONPATH:+:$PYTHONPATH}"
+export EDSLIB_NTHREADS=$nthreads EDSLIB_MEMORY=$mem
+
+echo "edslib-run: input=$input_file threads=$nthreads memory=$(( mem / 1024 / 1024 )) MiB scratch=$PSI_SCRATCH"
+echo "  $(command -v psi4)  ($(psi4 --version 2>/dev/null))"
+if [ "${EDSLIB_HONOR_INPUT:-0}" = 1 ]; then
+  echo "  EDSLIB_HONOR_INPUT=1: memory/threads set in the input file take precedence"
+fi
+
+# A *.py file that contains Psithon blocks (set {...}, molecule {...}, memory ...) is run by the psi4 driver
+if [ "$ext" = py ] && grep -qE '^[[:space:]]*(set|molecule|basis|memory)([[:space:]]|\{|$)' "$input_file"; then
+  echo "  NOTE: $input_file contains Psithon syntax - running it with 'psi4' (output: $input_name.out)"
+  ext=psithon
+fi
+
+case "$ext" in
+  psi4mol)
+    python - "$input_file" "$nthreads" "$mem" <<'PYCLI'
+import sys, os, shlex
+from edslib.cli import main
+main([sys.argv[1]] + shlex.split(os.environ.get("EDSLIB_SCRIPT_ARGS", ""))
+     + ["--threads", sys.argv[2], "--memory", str(int(sys.argv[3]) // 2**20) + " MiB",
+        "--output", os.path.splitext(sys.argv[1])[0] + ".out"])
+PYCLI
+    status=$?
+    ;;
+  py)
+    # extra script arguments (qjob --args), shell-quoted string
+    python - "$input_file" <<'PYSCRIPT'
+import os, sys, shlex, runpy
+sys.argv = [sys.argv[1]] + shlex.split(os.environ.get("EDSLIB_SCRIPT_ARGS", ""))
+sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])))
+runpy.run_path(sys.argv[0], run_name="__main__")
+PYSCRIPT
+    status=$?
+    ;;
+  *)
+    [ -f "$input_name.out" ] && mv -f "$input_name.out" "$input_name.out.old"
+    psi4 -n "$nthreads" --memory "$(( mem / 1048576 )) mib" -s "$PSI_SCRATCH" --loglevel 30 -i "$input_file" -o "$input_name.out"
+    status=$?
+    ;;
+esac
+echo "edslib-run: exit status $status"
+exit $status

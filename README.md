@@ -97,6 +97,7 @@ counterpart. Language links are provided at the top of every guide.
 | `OpenMolcas` | [OpenMolcas](README-OPENMOLCAS.md) |
 | `Openqp` | [OpenQP](README-OPENQP.md) |
 | `Cfour`, `Molpro`, `QuantumEspresso`, `Nwchem`, `Dalton`, `Cp2k` | [WCSS applications](README-WCSS-SUITE.md) |
+| `Edslib` | [edslib / Psi4](README-EDSLIB.md) |
 | `QChem`, `Psi4oep` | [Q-Chem / Psi4+OEPDev](README-QCHEM-PSI4.md) |
 | `qglobal` | [Cross-cluster dispatcher](README-GLOBAL.md) |
 

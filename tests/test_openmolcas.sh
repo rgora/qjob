@@ -65,5 +65,5 @@ grep -q "exit status 7" fail.err
 if "$root/bin/OpenMolcas" --debug -n 2 water.inp >/dev/null 2>&1; then exit 1; fi
 QJOB_PROFILE=wcss "$root/bin/OpenMolcas" --debug water.inp > wcss.sh
 grep -q '25.06-openmpi-kdm' wcss.sh
-grep -q '^#SBATCH -p lem-cpu-short$' wcss.sh
+! grep -q '^#SBATCH -p ' wcss.sh
 echo 'PASS: OpenMolcas resources, staging, exported restarts, failure status, scratch retention and WCSS profile'

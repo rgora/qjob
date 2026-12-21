@@ -97,6 +97,7 @@ Każda instrukcja ma wersję angielską pod podstawową nazwą i polską z końc
 | `OpenMolcas` | [OpenMolcas](README-OPENMOLCAS.pl.md) |
 | `Openqp` | [OpenQP](README-OPENQP.pl.md) |
 | `Cfour`, `Molpro`, `QuantumEspresso`, `Nwchem`, `Dalton`, `Cp2k` | [Programy WCSS](README-WCSS-SUITE.pl.md) |
+| `Edslib` | [edslib / Psi4](README-EDSLIB.pl.md) |
 | `QChem`, `Psi4oep` | [Q-Chem / Psi4+OEPDev](README-QCHEM-PSI4.pl.md) |
 | `qglobal` | [Dispatcher między klastrami](README-GLOBAL.pl.md) |
 

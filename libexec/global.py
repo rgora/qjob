@@ -95,7 +95,7 @@ def result(p):
 
 
 def validate(request):
-    if request['app'] not in {'orca', 'qchem', 'turbomole', 'psi4oep', 'openqp'}:
+    if request['app'] not in {'orca', 'qchem', 'turbomole', 'psi4oep', 'edslib', 'openqp'}:
         raise ValueError('unsupported application')
     for k in ('cores', 'memory', 'nodes'):
         if not re.fullmatch(r'[1-9][0-9]*', str(request[k])):

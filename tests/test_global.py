@@ -39,6 +39,11 @@ class DispatchTests(unittest.TestCase):
         r.update(kw)
         return r
 
+    def test_edslib_supported(self):
+        request = self.request(app='edslib')
+        d.validate(request)
+        self.assertEqual(request['app'], 'edslib')
+
     def rpc(self, host, action, payload):
         if action == 'render':
             return subprocess.CompletedProcess([], 0, '#!/bin/bash\ntrue\n', '')
