@@ -86,7 +86,7 @@ unset -f cp
 mkdir "$test_dir/no-config"
 QJOB_PROFILE=wcss QJOB_CONFIG_DIR=$test_dir/no-config "$root/bin/Orca" --debug water.inp > wcss.sh
 grep -q '^#SBATCH --gres=storage:shm:400g$' wcss.sh
-grep -q '^#SBATCH -p lem-cpu-short$' wcss.sh
+! grep -q '^#SBATCH -p ' wcss.sh
 grep -q 'declare -- version="6.1.1"' wcss.sh
 grep -q 'declare -- ORCA_MODULE_TEMPLATE="ORCA/%v-gompi-2023b-avx2"' wcss.sh
 grep -q 'declare -- ORCA_PURGE_MODULES="true"' wcss.sh

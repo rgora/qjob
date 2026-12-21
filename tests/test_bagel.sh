@@ -72,6 +72,6 @@ grep -q failed "$failed/stderr.log"
 if "$root/bin/Bagel" --debug -n 2 hf.json >/dev/null 2>&1; then echo 'Expected multi-node rejection'; exit 1; fi
 QJOB_PROFILE=wcss "$root/bin/Bagel" --debug hf.json > wcss.sh
 grep -q '1.2.2-foss-2021a' wcss.sh
-grep -q '^#SBATCH -p lem-cpu-short$' wcss.sh
+! grep -q '^#SBATCH -p ' wcss.sh
 grep -q '/usr/local/sbin/modules.sh' wcss.sh
 echo 'PASS: BAGEL MPI binding, MPI/threads allocation, auxiliary inputs, isolated results, failure propagation, scratch retention and WCSS profile'
