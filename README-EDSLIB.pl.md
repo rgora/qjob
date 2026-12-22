@@ -10,6 +10,26 @@ Edslib -c 4 -m 8 -t 1 --args "--basis aug-cc-pvdz --camm --json water.json" wate
 Edslib -c 4 -m 8 -t 1 water.in
 ```
 
+Tryb jest wybierany po rozszerzeniu: `.py` uruchamia skrypt Pythona, a `.psi4mol`
+trafia do interfejsu CLI edslib. Pozostałe rozszerzenia obsługuje sterownik
+Psi4/Psithon. Dla zgodności plik `.py` zawierający bloki Psithon również jest
+uruchamiany przez sterownik Psi4.
+
+W [tutorialu HO₂–woda](https://rgora.github.io/edslib/md_tutorial.html) można wybrać
+skrypt Pythona albo wejście z samą geometrią:
+
+```bash
+Edslib -v 1.1.0 -c 4 -m 8 -t 1 ho2_water.py
+# Alternatywnie: geometria przekazana do CLI:
+Edslib -v 1.1.0 -c 4 -m 8 -t 1 \
+  --args '--basis aug-cc-pvdz --level mp2 --json ho2_water.json' ho2_water.psi4mol
+```
+
+Plik `ho2_water.psi4mol` pozostaw obok `ho2_water.py`: skrypt wczytuje go z katalogu
+zlecenia. Dla `.py` opcja `--args` przekazuje argumenty własnego skryptu; dla
+`.psi4mol` są to opcje CLI edslib. Skrypt Pythona sam wybiera nazwy plików wynikowych.
+Jeżeli zlecasz oba warianty jednocześnie, użyj osobnych katalogów.
+
 Na Solvay każda maszyna korzysta z lokalnego `/opt/edslib/v1.1.0/env.sh`.
 W WCSS profil `wcss` wybiera `$HOME/PD/opt/edslib/v1.1.0/env.sh`.
 Opcja `--env PLIK` wskazuje inne środowisko. Kolejne wydania instaluj w osobnych

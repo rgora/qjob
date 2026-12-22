@@ -10,6 +10,27 @@ Edslib -c 4 -m 8 -t 1 --args "--basis aug-cc-pvdz --camm --json water.json" wate
 Edslib -c 4 -m 8 -t 1 water.in
 ```
 
+The extension selects the execution mode: `.py` runs as a Python script, while
+`.psi4mol` is passed to the edslib command-line interface. Other extensions use
+the Psi4/Psithon driver. A `.py` file containing Psithon blocks is also handled
+by the Psi4 driver for compatibility.
+
+For the [HO₂–water tutorial](https://rgora.github.io/edslib/md_tutorial.html),
+choose either the Python script or the geometry input:
+
+```bash
+Edslib -v 1.1.0 -c 4 -m 8 -t 1 ho2_water.py
+# Alternatively, run the geometry through the CLI:
+Edslib -v 1.1.0 -c 4 -m 8 -t 1 \
+  --args '--basis aug-cc-pvdz --level mp2 --json ho2_water.json' ho2_water.psi4mol
+```
+
+Keep `ho2_water.psi4mol` alongside `ho2_water.py`: the script reads it from the
+submission directory. For `.py`, `--args` contains arguments understood by your
+script; for `.psi4mol`, it contains edslib CLI options. Python scripts control
+their output filenames. Run these alternatives in separate directories if
+submitting both concurrently.
+
 Solvay: `/opt/edslib/v1.1.0/env.sh` on each compute host.
 WCSS: `$HOME/PD/opt/edslib/v1.1.0/env.sh` (profile `wcss`).
 Use `--env FILE` to select another installation. Later releases use separate `vVERSION` directories;
