@@ -74,8 +74,11 @@ if [ "${EDSLIB_HONOR_INPUT:-0}" = 1 ]; then
   echo "  EDSLIB_HONOR_INPUT=1: memory/threads set in the input file take precedence"
 fi
 
-# A *.py file that contains Psithon blocks (set {...}, molecule {...}, memory ...) is run by the psi4 driver
-if [ "$ext" = py ] && grep -qE '^[[:space:]]*(set|molecule|basis|memory)([[:space:]]|\{|$)' "$input_file"; then
+# Preserve legacy *.py Psithon inputs, but do not mistake Python assignments
+# such as "molecule = edslib.read_geometry(...)" for a molecule block.
+psithon_block='(set|molecule|basis)([[:space:]]+[[:alnum:]_]+)?[[:space:]]*\{'
+psithon_line='set[[:space:]]+[[:alnum:]_]+[[:space:]]+[^=[:space:]]|memory[[:space:]]+[0-9]'
+if [ "$ext" = py ] && grep -qE "^[[:space:]]*($psithon_block|$psithon_line)" "$input_file"; then
   echo "  NOTE: $input_file contains Psithon syntax - running it with 'psi4' (output: $input_name.out)"
   ext=psithon
 fi
