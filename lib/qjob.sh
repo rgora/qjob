@@ -213,7 +213,7 @@ make_script() {
     quoted_jobname=${quoted_jobname//\"/\\\"}
     echo '#!/bin/bash'
     printf '#SBATCH --job-name="%s"\n' "$quoted_jobname"
-    echo "#SBATCH -p $partition"
+    [ -z "$partition" ] || echo "#SBATCH -p $partition"
     echo "#SBATCH -N $nodes"
     [ -z "$QJOB_SLURM_HINT" ] || echo "#SBATCH --hint=$QJOB_SLURM_HINT"
     if [ "$APP_TASKS" = mpi ]; then
