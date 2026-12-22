@@ -1,0 +1,8 @@
+# Copy to /etc/qjob/edslib.conf (root, 0644); ~/.config/qjob/edslib.conf for personal defaults.
+# edslib on Psi4 from versioned environments; -v VER sources the env file below.
+version=1.1.0
+EDSLIB_ENV_PATTERN='/opt/edslib/v%v/env.sh'   # %v = edslib version
+cores=8 memory=32 time_limit=24
+# Sites with QJOB_SCRATCH_ROOT (Solvay: /scratch/qjob on local disk) accept only local:<size> or ''.
+# '' = job directory on the local scratch without a size limit; use -s local:<size> to reserve space.
+storage=''
